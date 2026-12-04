@@ -6,7 +6,7 @@
 <title>Kužiš? // Ploča</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Space+Mono:wght@400;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Space+Mono:wght@400;700&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
 :root { --black:#0B0B0C; --cream:#FBEFE0; --ink:#14101F; --lav:#CDB8FF; --pink:#D1239A; --orange:#F4A261; --paper:#FBF7FF; --violet:#4A3A7A;
   --sans:"Outfit",system-ui,sans-serif; --mono:"Space Mono",ui-monospace,monospace; --hand:"Caveat",cursive; }
@@ -24,13 +24,14 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .abs { position:absolute; }
 .menubtn { right:20px; top:14px; z-index:7; background:none; border:0; padding:4px; }
 
-.card { left:6%; top:76px; width:min(420px,calc(50% - 260px)); padding:20px 26px; background:var(--lav); box-shadow:0 14px 30px rgba(74,58,122,.22); rotate:-1.2deg; pointer-events:none; z-index:1; animation:rise .4s ease both; }
-.card div { color:#2F2159; }
-.card p { margin:6px 0 0; font:600 clamp(20px,2.3vw,31px)/1.25 var(--hand); color:var(--ink); }
-@keyframes rise { from { opacity:0; translate:0 12px; } }
+.card { left:6%; top:150px; width:min(480px,calc(50% - 190px)); pointer-events:none; z-index:1; }
+.card p { margin:0 0 14px; font:700 clamp(24px,2.5vw,38px)/1.35 var(--hand); color:var(--ink); -webkit-text-stroke:.6px currentColor; }
+.circled { position:relative; display:inline-block; white-space:nowrap; }
+.circled svg { position:absolute; left:0; top:0; width:100%; height:100%; overflow:visible; }
+.circled path { fill:none; stroke:#E3261F; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; }
 .card { rotate:var(--r,-1.2deg); }
 .cardA { --r:-1.2deg; left:5%; }
-.cardB { --r:1.1deg; left:auto; right:5%; top:96px; }
+.cardB { --r:1.1deg; left:auto; right:4%; top:170px; }
 .card p.writing::after { content:"✎"; margin-left:3px; color:var(--violet); }
 
 /* gumb "Naučeno" i prikaz od prvih principa */
@@ -122,7 +123,9 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
   .card { top:230px; width:44%; }
 }
 @media (max-width:760px) {
-  .card { top:200px; width:46%; padding:12px 14px; }
+  .card { top:200px; width:46%; }
+  .card p { font-size:21px; margin-bottom:8px; -webkit-text-stroke:.4px currentColor; }
+  .circled path { stroke-width:2.2; }
   .cardA { left:12px; } .cardB { right:12px; }
   .done { right:10px; bottom:118px; width:200px; }
   .tools { left:0; right:0; bottom:8px; width:fit-content; margin-inline:auto; }
@@ -144,8 +147,8 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 
   <button class="abs menubtn mono" id="menuBtn" aria-expanded="false">Izbornik</button>
 
-  <div class="abs card cardA" id="cardA" hidden><div class="mono">Luka piše</div><div class="lines"></div></div>
-  <div class="abs card cardB" id="cardB" hidden><div class="mono">Luka dopisuje</div><div class="lines"></div></div>
+  <div class="abs card cardA" id="cardA" hidden><div class="lines"></div></div>
+  <div class="abs card cardB" id="cardB" hidden><div class="lines"></div></div>
 
   <canvas id="draw" aria-label="Ploča za crtanje"></canvas>
 
@@ -282,7 +285,7 @@ function paint() {
   for (const s of strokes) {
     ctx.globalCompositeOperation = s.tool === "eraser" ? "destination-out" : "source-over";
     ctx.strokeStyle = s.tool === "marker" ? "rgba(209,35,154,.4)" : "#14101F";
-    ctx.lineWidth = s.tool === "eraser" ? 28 : s.tool === "marker" ? 15 : 3;
+    ctx.lineWidth = s.tool === "eraser" ? 28 : s.tool === "marker" ? 15 : 4;
     ctx.lineCap = ctx.lineJoin = "round";
     ctx.beginPath(); ctx.moveTo(...s.points[0]); for (const p of s.points) ctx.lineTo(...p); ctx.stroke();
   }
@@ -396,25 +399,64 @@ function writeStep(step) {
   });
 }
 // AI pričeka da Luka dopiše, "zapamti" i tek onda pita
-async function ask(question) {
+// rukom crtan krug: dva poteza koja se iscrtavaju jedan za drugim (kao "rough notation" na benji.org)
+function loopPath(w, h, start, turns) {
+  const jitter = (n) => (Math.random() - .5) * n;
+  const cx = w / 2 + jitter(5), cy = h / 2 + jitter(4), rx = Math.max(w / 2 + Math.min(11, w * .2), 14), ry = h * .5, tilt = jitter(.08), steps = 11;
+  const pts = Array.from({ length: steps + 1 }, (_, i) => {
+    const a = start + i / steps * Math.PI * 2 * turns, k = 1 + jitter(.11);
+    const x = Math.cos(a) * rx * k, y = Math.sin(a) * ry * k;
+    return [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)];
+  });
+  const at = (i) => pts[Math.max(0, Math.min(steps, i))];
+  let d = `M${pts[0]}`; // Catmull-Rom → glatke Bézierove krivulje
+  for (let i = 0; i < steps; i++) {
+    const [a, b, c, e] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    d += `C${[b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6]} ${[c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6]} ${c}`;
+  }
+  return d;
+}
+function circle(phrase, order) {
+  for (const p of document.querySelectorAll(".lines p")) {
+    const node = [...p.childNodes].find((n) => n.nodeType === 3 && n.data.includes(phrase));
+    if (!node) continue;
+    const hit = node.splitText(node.data.indexOf(phrase)); hit.splitText(phrase.length);
+    const mark = el("span", "circled"); hit.replaceWith(mark); mark.append(hit);
+    const w = mark.offsetWidth, h = mark.offsetHeight, NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+    mark.append(svg);
+    [[-2.2, 1.06, 0, 420], [-1.7, 1.08, 420, 380]].forEach(([start, turns, delay, duration]) => {
+      const path = document.createElementNS(NS, "path"); path.setAttribute("d", loopPath(w, h, start, turns)); svg.append(path);
+      if (reduced) return;
+      const length = path.getTotalLength();
+      path.style.strokeDasharray = `${length} ${length + 20}`;
+      path.animate([{ strokeDashoffset: length + 8, opacity: 0 }, { opacity: 1, offset: .04 }, { strokeDashoffset: 0, opacity: 1 }],
+        { duration, delay: order * 800 + delay, easing: "ease-out", fill: "backwards" });
+    });
+    return;
+  }
+}
+async function ask(question, ...unclear) {
   await writingDone;
   await think("slušam i pamtim", 2400);
+  unclear.forEach(circle);
   say(question);
 }
 
 say("Bok, profesore! Danas me učiš entropiju. Što je to?");
 turn("Entropija mjeri koliko je ishod neizvjestan. Kod poštenog novčića je najveća.",
   ["cardA", ["Entropija = mjera neizvjesnosti", "novčić 50/50 → najveća"]], async () => {
-  await ask("Aha! A kako je izračunam? Možete mi napisati formulu?");
+  await ask("Aha! A kako tu neizvjesnost izračunam? Možete mi napisati formulu?", "mjera neizvjesnosti");
   turn("Svaku vjerojatnost pomnožim s njezinim logaritmom, sve zbrojim i stavim minus.",
     ["cardA", ["H = − Σ p · log₂ p"]], async () => {
-    await ask("Zašto je tu logaritam? Što on zapravo govori?");
+    await ask("Zašto je tu logaritam? Što on zapravo govori?", "log₂ p");
     turn("Logaritam je obrnuto od potenciranja. Govori na koju potenciju dignem bazu.",
       ["cardB", ["log₂ 8 = 3  jer  2³ = 8"]], async () => {
-      await ask("Super. A koliko je onda log₂ od jedne polovine?");
+      await ask("Super. A koliko je onda log₂ od jedne polovine?", "log₂ 8");
       turn("Hmm, mislim jedna trećina. Nisam siguran kako ide s tim.",
         ["cardB", ["log₂ ½ = ⅓ ?"]], async () => {
-        await ask("Zapisao sam si to. Još nešto: zašto je ispred formule minus?");
+        await ask("Ovo s polovinom mi još nije jasno, zapisao sam si. I zašto je ispred formule minus?", "⅓ ?", "−");
         turn("Vjerojatnost je najviše jedan, pa je logaritam nula ili negativan. Minus to okrene u plus.",
           ["cardB", ["p ≤ 1 → log p ≤ 0, zato minus"]], async () => {
           await ask("Hvala, profesore! Pod „Naučeno” je ono što sam zapamtio.");

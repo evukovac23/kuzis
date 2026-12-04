@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uči kroz poučavanje – prototip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Caveat:wght@500;700&family=Caveat+Brush&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper:#FDF4E1; --paper-deep:#EADFC9; --paper-card:#FFFBF3; --dot:#BFAF8E; --ink:#2B2A2E; --graphite:#5C5A60;
+  --cobalt:#3B60C5; --cobalt-deep:#1F356E;
+  --tomato:#F0603A; --sun:#FFC933; --grass:#2FA66A; --bubblegum:#FF7EB6; --grape:#7B52D3; --sky:#59C3E8;
+  --display:"Schibsted Grotesk",system-ui,sans-serif; --body:"Instrument Sans",system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,monospace; --pen:"Caveat",cursive; --marker:"Caveat Brush",cursive;
+  --line:1px solid rgb(43 42 46 / .28); --shadow:5px 5px 0 rgb(43 42 46 / .12);
+}
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; }
+body { display:grid; grid-template-rows:auto 1fr; height:100dvh; overflow:hidden; background:var(--paper-deep); color:var(--ink); font:400 .95rem/1.45 var(--body); }
+button { font:inherit; color:inherit; cursor:pointer; }
+button:focus-visible, input:focus-visible { outline:3px dashed var(--grape); outline-offset:3px; }
+[hidden] { display:none !important; }
+
+header { display:flex; align-items:center; gap:1rem; padding:.7rem 1rem; background:var(--paper-card); border-bottom:var(--line); }
+.logo { font:700 1.3rem var(--display); letter-spacing:-.03em; }
+.topic { font:500 .75rem var(--mono); color:var(--graphite); }
+.badge { margin-left:auto; font:500 .7rem var(--mono); padding:.35rem .6rem; background:var(--sun); border:1.5px solid var(--ink); border-radius:3px; rotate:-1.5deg; }
+.plant { display:flex; align-items:center; gap:.3rem; }
+.plant svg { width:44px; height:44px; overflow:visible; }
+.plant .grow { transform-box:fill-box; transform-origin:50% 100%; scale:0; transition:scale .7s cubic-bezier(.34,1.56,.64,1); }
+.plant[data-level="1"] .g1, .plant[data-level="2"] .g1, .plant[data-level="2"] .g2 { scale:1; }
+.plant span { font:700 1.15rem var(--pen); color:var(--grass); }
+
+main { display:grid; grid-template-columns:1fr minmax(320px,400px); min-height:0; }
+
+/* ploča s točkicama */
+.board { position:relative; min-width:0; min-height:0; overflow:hidden; background-color:var(--paper);
+  background-image:radial-gradient(circle,var(--dot) 1.4px,transparent 1.9px); background-size:24px 24px; background-position:0 0; }
+#draw { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; z-index:2; }
+.dock { position:absolute; z-index:4; inset:auto .75rem .75rem; display:flex; flex-direction:column; align-items:flex-start; gap:.6rem; pointer-events:none; }
+.dock > * { pointer-events:auto; }
+.tools { align-self:center; max-width:100%; flex-wrap:wrap; justify-content:center; display:flex; align-items:center; gap:.35rem; padding:.4rem; background:var(--paper-card); border:var(--line); border-radius:6px; box-shadow:var(--shadow); white-space:nowrap; }
+.tools button { height:34px; min-width:34px; padding:0 .6rem; border:1.5px solid transparent; background:none; border-radius:4px; font:500 .72rem var(--mono); }
+.tools button[aria-pressed="true"] { border-color:var(--ink); background:var(--paper-deep); }
+.tools .color { padding:0; width:28px; min-width:28px; height:28px; border-radius:50%; background:var(--c); }
+.tools .color[aria-pressed="true"] { background:var(--c); box-shadow:0 0 0 2px var(--paper-card),0 0 0 4px var(--ink); }
+.sep { width:1px; height:22px; background:rgb(43 42 46 / .2); }
+
+.layer { position:absolute; z-index:1; pointer-events:none; }
+.hint { left:50%; top:46%; translate:-50% -50%; font:700 1.7rem var(--pen); color:var(--graphite); rotate:-3deg; text-align:center; width:min(90%,420px); transition:opacity .3s; }
+.explain { left:6%; top:7%; max-width:min(52%,460px); font:700 1.6rem/1.15 var(--pen); color:var(--cobalt); rotate:-1deg; }
+.explain p { margin:0 0 .7rem; position:relative; }
+.circled { position:relative; display:inline-block; }
+.circled svg { position:absolute; left:-9%; top:-30%; width:118%; height:165%; overflow:visible; }
+.stroke { fill:none; stroke:var(--tomato); stroke-width:3; stroke-linecap:round; stroke-dasharray:1 1; stroke-dashoffset:1; animation:ink 1s ease forwards; vector-effect:none; }
+@keyframes ink { to { stroke-dashoffset:0; } }
+.aidraw { right:6%; top:8%; width:min(36%,260px); text-align:center; font:700 1.35rem var(--pen); color:var(--grape); }
+.frame { margin:.35rem auto; padding:.3rem; border:2.5px solid var(--grape); border-radius:255px 12px 225px 12px / 12px 225px 12px 255px; background:var(--paper-card); font:600 .9rem var(--mono); color:var(--ink); animation:drop .5s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes drop { from { opacity:0; translate:0 -14px; } }
+
+.graph { width:min(430px,100%); padding:.8rem .9rem; background:var(--paper-card); border:var(--line); border-radius:6px; box-shadow:var(--shadow); }
+.graph h2 { margin:0 0 .6rem; font:500 .7rem var(--mono); text-transform:uppercase; }
+.nodes { display:flex; align-items:center; gap:.35rem; }
+.node { flex:1; padding:.5rem .3rem; text-align:center; font-weight:600; font-size:.8rem; border:2px dashed var(--graphite); border-radius:255px 15px 225px 15px / 15px 225px 15px 255px; transition:background .4s,border-color .4s; }
+.node small { display:block; font:500 .62rem var(--mono); color:var(--graphite); }
+.node[data-s="check"] { border:2px solid var(--cobalt); background:rgb(89 195 232 / .28); }
+.node[data-s="gap"] { border:2.5px solid var(--tomato); background:rgb(240 96 58 / .14); animation:wiggle .6s ease 2; }
+.node[data-s="ok"] { border:2.5px solid var(--grass); background:rgb(47 166 106 / .2); }
+@keyframes wiggle { 25% { rotate:-3deg; } 75% { rotate:3deg; } }
+.arrow { font:700 1.3rem var(--pen); color:var(--graphite); }
+
+/* razgovor */
+aside { display:grid; grid-template-rows:auto 1fr auto; min-height:0; background:var(--paper-card); border-left:var(--line); }
+.who { display:flex; align-items:center; gap:.7rem; padding:.7rem 1rem; border-bottom:var(--line); }
+.who .orb { display:grid; place-items:center; width:46px; height:46px; background:#2f2f31; border-radius:12px; }
+.who b { display:block; font:700 1rem var(--display); }
+.who small { font:500 .68rem var(--mono); color:var(--graphite); }
+#log { overflow-y:auto; padding:1rem; display:flex; flex-direction:column; gap:.7rem; scroll-behavior:smooth; }
+.msg { max-width:88%; padding:.65rem .85rem; border-radius:12px; animation:drop .35s ease both; overflow-wrap:anywhere; }
+.msg.ai { align-self:flex-start; background:var(--paper-deep); border-bottom-left-radius:3px; }
+.msg.me { align-self:flex-end; background:var(--cobalt-deep); color:var(--paper); border-bottom-right-radius:3px; }
+.thinking { align-self:flex-start; display:flex; align-items:center; gap:.8rem; padding:.55rem 1rem .55rem .65rem; background:#2f2f31; color:#e9e9ea; border-radius:20px; animation:drop .3s ease both; }
+.thinking span { font:500 .74rem var(--mono); animation:pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity:.45; } }
+.source { align-self:stretch; padding:.75rem .85rem; background:var(--paper-card); border:1.5px solid var(--ink); border-radius:6px; box-shadow:4px 4px 0 var(--sun); font-size:.85rem; animation:drop .4s ease both; }
+.source b { display:block; font:600 .72rem var(--mono); margin-bottom:.3rem; text-transform:uppercase; }
+.source q { quotes:"„" "”"; display:block; margin:.45rem 0; padding-left:.6rem; border-left:3px solid var(--sky); }
+
+.composer { padding:.7rem 1rem 1rem; border-top:var(--line); display:grid; gap:.6rem; }
+#chips { display:flex; flex-wrap:wrap; gap:.45rem; }
+.chip { padding:.45rem .7rem; text-align:left; font-size:.82rem; background:var(--paper-card); border:1.5px solid var(--ink); border-radius:4px; box-shadow:3px 3px 0 var(--sun); }
+.chip:hover { translate:-1px -1px; box-shadow:4px 4px 0 var(--sun); }
+form { display:flex; gap:.5rem; }
+input { flex:1; min-width:0; padding:.7rem .8rem; font:inherit; background:var(--paper); border:1.5px solid var(--ink); border-radius:4px; }
+.send { padding:0 1rem; font:600 .75rem var(--mono); color:var(--paper); background:var(--cobalt-deep); border:1.5px solid var(--ink); border-radius:4px; box-shadow:4px 4px 0 var(--tomato); }
+:disabled { opacity:.45; cursor:default; }
+
+@media (max-width:700px) {
+  main { grid-template-columns:1fr; grid-template-rows:minmax(0,1.25fr) minmax(0,1fr); }
+  aside { border-left:0; border-top:var(--line); }
+  .topic, .badge, .plant span, .who { display:none; }
+  aside { grid-template-rows:1fr auto; }
+  .plant { margin-left:auto; }
+  .explain { font-size:1.1rem; max-width:55%; }
+  .aidraw { font-size:1rem; }
+  .aidraw { top:3%; }
+  .aidraw .frame { font-size:.7rem; margin:.15rem auto; padding:.05rem; border-width:2px; }
+  .node { padding:.2rem; font-size:.72rem; }
+  .dock { inset:auto .5rem .5rem; gap:.4rem; }
+  .graph { width:100%; padding:.45rem .5rem; }
+  .graph h2 { display:none; }
+  .tools { gap:.15rem; }
+  .tools .sep { display:none; }
+  .tools button { min-width:28px; padding:0 .35rem; }
+  .tools .color { min-width:22px; width:22px; height:22px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *, *::before { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition:none !important; scroll-behavior:auto !important; }
+}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">uči kroz poučavanje</span>
+  <span class="topic">Programiranje / Rekurzija</span>
+  <span class="badge">prototip · odgovori su unaprijed napisani</span>
+  <div class="plant" id="plant" data-level="0" role="img" aria-label="Biljka napretka">
+    <svg viewBox="0 0 48 48" fill="none" stroke="#2B2A2E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 34 H34 L31 46 H17 Z" fill="#F0603A"/>
+      <path d="M24 34 V27"/>
+      <path class="grow g1" d="M24 34 V18 M24 26 C14 27 12 21 12 18 C19 17 23 20 24 26 M24 22 C33 23 36 17 36 14 C29 13 25 16 24 22" fill="#2FA66A"/>
+      <g class="grow g2"><path d="M24 20 V10"/><circle cx="24" cy="8" r="7" fill="#FF7EB6"/><circle cx="24" cy="8" r="2.5" fill="#FFC933"/></g>
+    </svg>
+    <span id="plantText">sjeme</span>
+  </div>
+</header>
+
+<main>
+  <section class="board" id="board" aria-label="Ploča">
+    <div class="layer hint" id="hint">objasni riječima ili nacrtaj ovdje ✎</div>
+    <div class="layer explain" id="explain" aria-live="polite"></div>
+    <div class="layer aidraw" id="aidraw"></div>
+    <canvas id="draw"></canvas>
+    <div class="dock">
+    <div class="graph">
+      <h2>Graf znanja · trenutni prikaz</h2>
+      <div class="nodes">
+        <div class="node" id="n-fun">Funkcije<small>nije provjereno</small></div><span class="arrow">→</span>
+        <div class="node" id="n-stack">Stog poziva<small>nije provjereno</small></div><span class="arrow">→</span>
+        <div class="node" id="n-rec" data-s="check">Rekurzija<small>provjeravamo</small></div>
+      </div>
+    </div>
+    <div class="tools" role="toolbar" aria-label="Alati za crtanje">
+      <button data-tool="pen" aria-pressed="true">olovka</button>
+      <button data-tool="marker" aria-pressed="false">flomaster</button>
+      <button data-tool="eraser" aria-pressed="false">gumica</button>
+      <span class="sep"></span>
+      <button class="color" style="--c:#2B2A2E" data-color="#2B2A2E" aria-label="Tamna" aria-pressed="true"></button>
+      <button class="color" style="--c:#3B60C5" data-color="#3B60C5" aria-label="Plava" aria-pressed="false"></button>
+      <button class="color" style="--c:#F0603A" data-color="#F0603A" aria-label="Crvena" aria-pressed="false"></button>
+      <button class="color" style="--c:#FFC933" data-color="#FFC933" aria-label="Žuta" aria-pressed="false"></button>
+      <button class="color" style="--c:#2FA66A" data-color="#2FA66A" aria-label="Zelena" aria-pressed="false"></button>
+      <span class="sep"></span>
+      <button id="undo" aria-label="Poništi">↶</button>
+      <button id="clear">obriši</button>
+    </div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="who">
+      <div class="orb"><canvas class="cube" id="avatar" data-size="40" data-mode="idle" aria-hidden="true"></canvas></div>
+      <div><b>Virtualni učenik</b><small id="status">sluša</small></div>
+    </div>
+    <div id="log" aria-live="polite"></div>
+    <div class="composer">
+      <div id="chips"></div>
+      <form id="form">
+        <input id="input" autocomplete="off" placeholder="Objasni svojim riječima…" aria-label="Tvoj odgovor">
+        <button class="send">Pošalji</button>
+      </form>
+    </div>
+  </aside>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ───────── Rubikova kocka od točkica ───────── */
+class DotCube {
+  constructor(canvas) {
+    const size = +canvas.dataset.size, dpr = devicePixelRatio || 1;
+    canvas.width = canvas.height = size * dpr;
+    canvas.style.width = canvas.style.height = size + "px";
+    this.canvas = canvas; this.size = size;
+    this.ctx = canvas.getContext("2d"); this.ctx.scale(dpr, dpr);
+    // 6 strana × 9 točkica
+    this.dots = [];
+    for (let axis = 0; axis < 3; axis++)
+      for (const side of [-1, 1])
+        for (let u = -1; u <= 1; u++)
+          for (let v = -1; v <= 1; v++) {
+            const p = [0, 0, 0], n = [0, 0, 0];
+            p[axis] = side * 1.8; p[(axis + 1) % 3] = u; p[(axis + 2) % 3] = v; n[axis] = side;
+            this.dots.push({ p, n });
+          }
+    this.history = []; this.solving = false; this.move = null; this.last = 0; this.spin = 0;
+  }
+  // nekoliko nasumičnih poteza, zatim isti potezi unatrag = "rješavanje"
+  nextMove() {
+    if (this.history.length >= 7) this.solving = true;
+    if (!this.history.length) this.solving = false;
+    if (this.solving) {
+      const m = this.history.pop();
+      return { ...m, dir: -m.dir, t: 0 };
+    }
+    const prev = this.history.at(-1);
+    let axis;
+    do axis = Math.floor(Math.random() * 3); while (prev && axis === prev.axis);
+    const m = { axis, layer: Math.random() < .5 ? -1 : 1, dir: Math.random() < .5 ? -1 : 1 };
+    this.history.push(m);
+    return { ...m, t: 0 };
+  }
+  static rotate(vec, axis, a) {
+    const i = (axis + 1) % 3, j = (axis + 2) % 3, c = Math.cos(a), s = Math.sin(a), r = vec.slice();
+    r[i] = vec[i] * c - vec[j] * s; r[j] = vec[i] * s + vec[j] * c;
+    return r;
+  }
+  inLayer(d, m) { return Math.max(-1, Math.min(1, Math.round(d.p[m.axis]))) === m.layer; }
+  frame(now) {
+    const dt = Math.min((now - (this.last || now)) / 1000, .05); this.last = now;
+    const idle = this.canvas.dataset.mode === "idle";
+    this.spin += dt * (reduced ? 0 : idle ? .45 : 1.25);
+    if (!reduced && (!idle || this.move)) {
+      this.move ||= this.nextMove();
+      this.move.t += dt / .34;
+      if (this.move.t >= 1) {
+        const m = this.move;
+        for (const d of this.dots.filter((d) => this.inLayer(d, m))) {
+          d.p = DotCube.rotate(d.p, m.axis, m.dir * Math.PI / 2).map((v) => Math.round(v * 5) / 5);
+          d.n = DotCube.rotate(d.n, m.axis, m.dir * Math.PI / 2).map(Math.round);
+        }
+        this.move = null;
+      }
+    }
+    this.render();
+  }
+  render() {
+    const { ctx, size, move } = this;
+    const ease = move ? (move.t < .5 ? 4 * move.t ** 3 : 1 - (-2 * move.t + 2) ** 3 / 2) : 0;
+    const view = (v) => DotCube.rotate(DotCube.rotate(v, 1, this.spin + .6), 0, .55 + Math.sin(this.spin * .6) * .25);
+    const out = this.dots.map((d) => {
+      let { p, n } = d;
+      if (move && this.inLayer(d, move)) {
+        const a = move.dir * ease * Math.PI / 2;
+        p = DotCube.rotate(p, move.axis, a); n = DotCube.rotate(n, move.axis, a);
+      }
+      return { p: view(p), facing: view(n)[2] };
+    }).sort((a, b) => a.p[2] - b.p[2]);
+    ctx.clearRect(0, 0, size, size);
+    const unit = size / 6;
+    for (const { p, facing } of out) {
+      const persp = 9 / (9 - p[2]), front = Math.max(0, facing);
+      ctx.globalAlpha = facing > 0 ? .25 + .75 * front : .06;
+      ctx.fillStyle = "#f4f4f5";
+      ctx.beginPath();
+      ctx.arc(size / 2 + p[0] * unit * persp, size / 2 - p[1] * unit * persp, unit * (facing > 0 ? .17 + .15 * front : .12) * persp, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+const cubes = new Set([new DotCube($("#avatar"))]);
+(function loop(now = 0) {
+  for (const c of cubes) c.frame(now);
+  requestAnimationFrame(loop);
+})();
+
+/* ───────── ploča ───────── */
+const canvas = $("#draw"), ctx = canvas.getContext("2d");
+let tool = "pen", color = "#2B2A2E", strokes = [], current = null;
+function paint() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (const s of strokes) {
+    ctx.globalCompositeOperation = s.tool === "eraser" ? "destination-out" : "source-over";
+    ctx.globalAlpha = s.tool === "marker" ? .45 : 1;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.tool === "eraser" ? 26 : s.tool === "marker" ? 14 : 3;
+    ctx.lineCap = ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(...s.points[0]);
+    for (const p of s.points) ctx.lineTo(...p);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+}
+new ResizeObserver(() => {
+  const { width, height } = canvas.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  canvas.width = width * dpr; canvas.height = height * dpr; ctx.scale(dpr, dpr); paint();
+}).observe(canvas);
+const point = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+canvas.addEventListener("pointerdown", (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  current = { tool, color, points: [point(e)] }; strokes.push(current); $("#hint").style.opacity = 0; paint();
+});
+canvas.addEventListener("pointermove", (e) => { if (current) { current.points.push(point(e)); paint(); } });
+for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => current = null);
+const press = (selector, el) => document.querySelectorAll(selector).forEach((b) => b.setAttribute("aria-pressed", b === el));
+document.querySelectorAll("[data-tool]").forEach((b) => b.onclick = () => { tool = b.dataset.tool; press("[data-tool]", b); });
+document.querySelectorAll("[data-color]").forEach((b) => b.onclick = () => { color = b.dataset.color; press("[data-color]", b); });
+$("#undo").onclick = () => { strokes.pop(); paint(); };
+$("#clear").onclick = () => { strokes = []; paint(); };
+
+/* ───────── razgovor (unaprijed napisan scenarij za demo) ───────── */
+const log = $("#log"), chips = $("#chips"), input = $("#input"), send = $(".send");
+let onReply = null;
+function add(cls, text) {
+  const el = document.createElement("div"); el.className = cls; el.textContent = text;
+  log.append(el); log.scrollTop = log.scrollHeight; return el;
+}
+function ask(options, handler) {
+  onReply = handler; input.disabled = send.disabled = false; $("#status").textContent = "sluša";
+  chips.replaceChildren(...options.map((o) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = o;
+    b.onclick = () => reply(o); return b;
+  }));
+}
+function reply(text) {
+  const handler = onReply; if (!handler) return;
+  onReply = null; chips.replaceChildren(); input.value = ""; input.disabled = send.disabled = true;
+  add("msg me", text); handler(text);
+}
+$("#form").onsubmit = (e) => { e.preventDefault(); if (input.value.trim()) reply(input.value.trim()); };
+async function think(label, ms = 3200) {
+  const el = add("thinking", ""), c = document.createElement("canvas"), t = document.createElement("span");
+  c.dataset.size = 76; t.textContent = label; el.append(c, t);
+  const cube = new DotCube(c); cubes.add(cube); $("#avatar").dataset.mode = "think"; $("#status").textContent = "razmišlja";
+  log.scrollTop = log.scrollHeight;
+  await new Promise((r) => setTimeout(r, ms));
+  cubes.delete(cube); el.remove(); $("#avatar").dataset.mode = "idle";
+}
+const say = (text) => add("msg ai", text);
+function node(id, state, label) { const n = $("#n-" + id); n.dataset.s = state; n.querySelector("small").textContent = label; }
+function write(text) { $("#hint").style.opacity = 0; const p = document.createElement("p"); p.textContent = text; $("#explain").append(p); return p; }
+
+function start() {
+  say("Bok! Čujem da razumiješ rekurziju. Objasni mi je kao da prvi put čujem za nju.");
+  ask(["Rekurzija je kad funkcija poziva samu sebe."], async (t) => {
+    write(t.length > 90 ? t.slice(0, 90) + "…" : t);
+    await think("slažem potpitanje…");
+    say("Aha! A ako stalno poziva samu sebe, kako zna kad treba stati?");
+    ask(["Ima uvjet za zaustavljanje, npr. kad je n jednak 1."], async () => {
+      write("stane kad je n == 1");
+      await think("razmišljam…");
+      say("Jasno. A što se događa s pozivima koji još čekaju rezultat? Gdje su oni?");
+      ask(["Hmm… nisam siguran. Valjda se izvrše redom kojim su pozvani?"], gap);
+    });
+  });
+}
+async function gap() {
+  const p = write("pozivi se izvrše ");
+  const mark = document.createElement("span"); mark.className = "circled"; mark.textContent = "redom?";
+  mark.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true"><path class="stroke" pathLength="1" d="M168 14 C 98 2, 14 18, 10 52 C 6 88, 98 96, 160 88 C 220 80, 242 52, 222 30 C 202 9, 134 6, 78 18"/></svg>');
+  p.append(mark);
+  await think("tražim temelj u grafu znanja…", 4200);
+  node("fun", "ok", "za sada u redu"); node("stack", "gap", "tu možda zapinje"); node("rec", "", "čeka temelj");
+  say("Zamijenimo uloge. Mislim da zapinje jedan korak ranije: na stogu poziva.");
+  proposal();
+}
+function proposal() {
+  const s = add("source", "");
+  s.innerHTML = '<b>Zašto ovaj prijedlog</b>U odgovoru stoji da se pozivi izvršavaju redom kojim su pozvani. Na stogu je obrnuto.<q>Posljednji pozvani potprogram prvi završava.</q><small>Izvor (primjer): Skripta Programiranje, pogl. 4, str. 37</small>';
+  log.scrollTop = log.scrollHeight;
+  ask(["Idemo na temelj", "Ne slažem se", "Prijavi pogrešku"], async (t) => {
+    if (t === "Prijavi pogrešku") {
+      say("Hvala, prijava je zabilježena (u prototipu se nikamo ne šalje). Želiš li svejedno nastaviti?");
+      return ask(["Idemo na temelj"], foundation);
+    }
+    if (t === "Ne slažem se") {
+      await think("pripremam dodatni zadatak…", 2600);
+      say("U redu, možda griješim. Jedan odgovor nije dovoljan za zaključak, pa provjerimo kratkim zadatkom.");
+    }
+    foundation();
+  });
+}
+async function foundation() {
+  await think("crtam na ploči…", 2800);
+  $("#aidraw").innerHTML = 'stog poziva<div class="frame" style="animation-delay:.9s">f(1) ← vrh</div><div class="frame" style="animation-delay:.5s">f(2) čeka</div><div class="frame" style="animation-delay:.1s">f(3) čeka</div>';
+  node("stack", "check", "provjeravamo");
+  say("f(3) pozove f(2), a f(2) pozove f(1). Koji poziv prvi završi?");
+  quiz();
+}
+function quiz() {
+  ask(["f(3)", "f(1)"], async (t) => {
+    await think("provjeravam…", 1900);
+    if (!/f\s*\(\s*1\s*\)/i.test(t) || /f\s*\(\s*[23]\s*\)/i.test(t)) {
+      say("Još ne. Pogledaj ploču: tko je na vrhu stoga i ne čeka nikoga?");
+      return quiz();
+    }
+    node("stack", "ok", "za sada u redu"); node("rec", "check", "probaj opet");
+    $("#plant").dataset.level = 1; $("#plantText").textContent = "raste!";
+    say("Tako je! Sad mi ponovno objasni rekurziju, ali spomeni i stog.");
+    ask(["Funkcija zove samu sebe do uvjeta zaustavljanja. Pozivi čekaju na stogu i završavaju obrnutim redom."], async () => {
+      write("zadnji pozvan → prvi gotov ✓");
+      await think("uspoređujem s prvim objašnjenjem…");
+      node("rec", "ok", "za sada u redu");
+      $("#plant").dataset.level = 2; $("#plantText").textContent = "procvala!";
+      say("Sad razumijem! Danas smo popunili jedan temelj: stog poziva. Prikaz se mijenja kako budeš dalje učio i vježbao.");
+      ask(["Ponovi demo"], () => location.reload());
+    });
+  });
+}
+start();
+</script>
+</body>
+</html>

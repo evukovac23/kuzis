@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skicirka – preview dizajn sustava</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Caveat:wght@500;700&family=Caveat+Brush&family=Shadows+Into+Light+Two&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper:#FDF4E1; --paper-deep:#EADFC9; --paper-card:#FFFBF3; --grid:#D9CBAE; --ink:#2B2A2E; --graphite:#5C5A60;
+  --cobalt:#3B60C5; --cobalt-deep:#1F356E;
+  --tomato:#F0603A; --sun:#FFC933; --grass:#2FA66A; --bubblegum:#FF7EB6; --grape:#7B52D3; --sky:#59C3E8;
+  --font-display:"Schibsted Grotesk",system-ui,sans-serif;
+  --font-body:"Instrument Sans",system-ui,sans-serif;
+  --font-mono:"Geist Mono",ui-monospace,monospace;
+  --font-pen:"Caveat",cursive;
+  --font-marker:"Caveat Brush",cursive;
+  --font-pencil:"Shadows Into Light Two",cursive;
+  --fs-hero:clamp(3.5rem,9vw,9rem); --fs-h2:clamp(2.75rem,6vw,6rem); --fs-h3:1.5rem;
+  --fs-body:1.0625rem; --fs-label:.75rem; --fs-note:clamp(1.25rem,2vw,1.75rem);
+  --space-1:.25rem; --space-2:.5rem; --space-3:1rem; --space-4:1.5rem; --space-5:2.5rem; --space-6:4rem; --space-7:7rem; --space-8:11rem;
+  --radius-sm:3px; --radius-md:6px;
+  --shadow-paper:6px 6px 0 rgb(43 42 46 / .12); --border-thin:1px solid rgb(43 42 46 / .28);
+  --grid-size:30px; --ease-out:cubic-bezier(.22,1,.36,1); --ease-boing:cubic-bezier(.34,1.56,.64,1);
+}
+*, *::before, *::after { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--paper); color:var(--ink); font:400 var(--fs-body)/1.5 var(--font-body); overflow-x:hidden; }
+h1,h2,h3 { font-family:var(--font-display); font-weight:500; text-wrap:balance; margin:0; }
+h1 { font-size:var(--fs-hero); line-height:.9; letter-spacing:-.02em; }
+h2 { font-size:var(--fs-h2); line-height:.92; letter-spacing:-.015em; }
+h3 { font-size:var(--fs-h3); line-height:1.05; letter-spacing:-.02em; }
+p { margin:0; }
+
+.grid-paper { background-color:var(--paper-deep);
+  background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,rgb(217 203 174 / .5) 1px,transparent 1px);
+  background-size:var(--grid-size) var(--grid-size); }
+.grid-paper--margin { position:relative; }
+.grid-paper--margin::before { content:""; position:absolute; inset:0 auto 0 clamp(1rem,6vw,6rem); width:2px; background:var(--tomato); opacity:.45; }
+.grain::after { content:""; position:fixed; inset:0; z-index:100; pointer-events:none; opacity:.18; mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+.scribble { display:block; overflow:visible; fill:none; stroke:var(--c,var(--tomato)); stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+.scribble--pencil { stroke-width:1.8; filter:url(#pencil); --c:var(--graphite); opacity:.85; }
+.scribble--pen { stroke-width:2.8; }
+.scribble--marker { stroke-width:9; filter:url(#marker); }
+.draw path { stroke-dasharray:1 1; stroke-dashoffset:1; opacity:0;
+  transition:stroke-dashoffset .9s var(--ease-out) var(--delay,0s),opacity 0s linear var(--delay,0s); }
+.draw.is-visible path { stroke-dashoffset:0; opacity:1; }
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  .draw path { stroke-dashoffset:0; opacity:1; transition:none; }
+  * { transition:none !important; }
+}
+
+.hl { --c:var(--sun); background:linear-gradient(104deg,transparent .5%,var(--c) 2.5%,var(--c) 96%,transparent 99%) 0 70% / 100% 62% no-repeat;
+  padding:0 .2em; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+.hl--pink { --c:rgb(255 126 182 / .55); }
+.hl--sky { --c:rgb(89 195 232 / .55); }
+.hl--grass { --c:rgb(47 166 106 / .35); }
+
+.note { font:700 var(--fs-note)/1.05 var(--font-pen); color:var(--c,var(--cobalt)); rotate:var(--r,-4deg); display:inline-block; }
+.note--marker { font-family:var(--font-marker); font-weight:400; }
+.note--pencil { font-family:var(--font-pencil); font-weight:400; color:var(--c,var(--graphite)); }
+
+.nav { position:fixed; top:var(--space-3); left:50%; translate:-50% 0; display:flex; align-items:center; gap:var(--space-4);
+  padding:var(--space-2) var(--space-2) var(--space-2) var(--space-3); background:var(--paper-card); border:var(--border-thin);
+  border-radius:var(--radius-sm); box-shadow:var(--shadow-paper); font:500 var(--fs-label) var(--font-mono); white-space:nowrap; z-index:50; }
+.nav a { color:inherit; text-decoration:none; }
+.nav a:not(.btn):hover { text-decoration:underline wavy var(--tomato); text-underline-offset:6px; }
+.nav .logo { font:700 1.35rem var(--font-display); letter-spacing:-.03em; }
+.nav .btn { color:var(--paper); }
+
+.btn { display:inline-flex; align-items:center; gap:var(--space-2); padding:.85rem 1.25rem; font:600 var(--fs-label) var(--font-mono);
+  color:var(--paper); background:var(--cobalt-deep); border:1.5px solid var(--ink); border-radius:var(--radius-sm);
+  box-shadow:4px 4px 0 var(--c,var(--tomato)); cursor:pointer; text-decoration:none;
+  transition:translate .15s var(--ease-out),box-shadow .15s var(--ease-out); }
+.btn:hover { translate:-2px -2px; box-shadow:6px 6px 0 var(--c,var(--tomato)); }
+.btn:active { translate:4px 4px; box-shadow:0 0 0 var(--c,var(--tomato)); }
+.btn:focus-visible { outline:3px dashed var(--grape); outline-offset:5px; }
+.btn--ghost { background:var(--paper-card); color:var(--ink); --c:var(--sun); }
+
+.card { position:relative; padding:var(--space-5) var(--space-4) var(--space-4); background:var(--paper-card); border:var(--border-thin);
+  border-radius:var(--radius-md); box-shadow:var(--shadow-paper); rotate:var(--r,0deg);
+  transition:rotate .35s var(--ease-boing),translate .35s var(--ease-boing); }
+.card::before { content:""; position:absolute; top:-12px; left:50%; width:96px; height:26px; translate:-50% 0; rotate:-3deg; background:var(--tape,var(--sky)); opacity:.7; }
+.card:hover { rotate:0deg; translate:0 -4px; }
+
+.sticker { display:inline-block; padding:.35em .8em; font:400 1.25rem/1 var(--font-marker); color:var(--ink); background:var(--c,var(--sun));
+  border:2px solid var(--ink); border-radius:255px 15px 225px 15px / 15px 225px 15px 255px; rotate:var(--r,-5deg); }
+
+.section { position:relative; padding:var(--space-7) clamp(1.25rem,8vw,9rem); }
+.wrap { max-width:1180px; margin:0 auto; }
+.label { font:500 var(--fs-label) var(--font-mono); letter-spacing:-.02em; text-transform:uppercase; }
+.corner { position:absolute; top:var(--space-3); font:500 .7rem/1.3 var(--font-mono); color:var(--graphite); }
+
+/* hero */
+.hero { min-height:100svh; display:grid; place-content:center; justify-items:center; gap:var(--space-4); padding:var(--space-8) var(--space-4) var(--space-7); text-align:center; }
+.hero h1 { max-width:11ch; }
+.word { position:relative; display:inline-block; }
+.word .under { position:absolute; left:0; top:88%; width:100%; height:auto; }
+.word .around { position:absolute; left:-12%; top:-16%; width:124%; height:132%; }
+.hero h1 + .note { margin-top:var(--space-3); }
+.actions { display:flex; flex-wrap:wrap; gap:var(--space-4); justify-content:center; }
+.deco { position:absolute; }
+
+/* feature */
+.split { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-6); align-items:center; }
+.stack { display:grid; gap:var(--space-4); justify-items:start; }
+.art { position:relative; }
+.art > svg.pic { display:block; width:100%; height:auto; border:var(--border-thin); box-shadow:var(--shadow-paper); }
+
+/* cards */
+.cards { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--space-5); margin-top:var(--space-6); }
+.cards .card { display:grid; gap:var(--space-3); align-content:start; justify-items:start; }
+
+/* letter */
+.letter { background:var(--cobalt-deep); color:var(--paper); text-align:center; }
+.sheet { max-width:540px; margin:var(--space-6) auto 0; text-align:left; color:var(--ink); background:var(--paper); padding:var(--space-6) var(--space-5); display:grid; gap:var(--space-3); rotate:-1deg; box-shadow:10px 10px 0 rgb(0 0 0 / .25); }
+
+/* pricing */
+.price { font:700 3rem/1 var(--font-display); letter-spacing:-.03em; }
+.price small { font:500 var(--fs-label) var(--font-mono); letter-spacing:0; }
+ul.ticks { list-style:none; margin:0; padding:0; display:grid; gap:var(--space-2); }
+ul.ticks li { display:flex; align-items:center; gap:var(--space-2); }
+ul.ticks .scribble { width:22px; flex:none; }
+.best { position:absolute; top:-3.2rem; right:-.5rem; z-index:2; }
+
+/* faq */
+details { border-bottom:2px solid rgb(92 90 96 / .55); border-radius:50% 50% 50% 50% / 1px 2px 1px 2px; }
+summary { list-style:none; display:flex; justify-content:space-between; gap:var(--space-3); align-items:center; padding:var(--space-4) 0; cursor:pointer; font:500 var(--fs-h3) var(--font-display); }
+summary::-webkit-details-marker { display:none; }
+summary .scribble { width:28px; flex:none; transition:rotate .35s var(--ease-boing); }
+details[open] summary .scribble { rotate:45deg; }
+details p { padding:0 0 var(--space-4); }
+
+/* palette */
+.swatches { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:var(--space-4); margin-top:var(--space-6); }
+.swatch { background:var(--paper-card); border:var(--border-thin); box-shadow:var(--shadow-paper); padding:var(--space-2); font:500 var(--fs-label)/1.6 var(--font-mono); }
+.swatch i { display:block; height:90px; background:var(--s); margin-bottom:var(--space-2); border-radius:var(--radius-sm); }
+.library { display:flex; flex-wrap:wrap; gap:var(--space-6); align-items:center; justify-content:center; margin-top:var(--space-7); }
+.library figure { margin:0; display:grid; justify-items:center; gap:var(--space-3); }
+.library figcaption { font:500 var(--fs-label) var(--font-mono); }
+.library .scribble { max-width:100%; height:auto; }
+
+/* footer */
+footer { background:var(--cobalt); color:var(--paper); padding:var(--space-7) clamp(1.25rem,8vw,9rem) 0; overflow:hidden; }
+.foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:var(--space-5); }
+.foot a { color:var(--paper); display:block; }
+.tag { display:inline-block; background:var(--cobalt-deep); color:var(--sky); padding:.4em .6em; font:500 var(--fs-label) var(--font-mono); margin-bottom:var(--space-3); }
+.giant { font:700 clamp(5rem,21vw,19rem)/.7 var(--font-display); letter-spacing:-.05em; color:var(--cobalt-deep); text-align:center; margin-top:var(--space-6); translate:0 8%; }
+
+@media (max-width:860px) {
+  .split, .cards { grid-template-columns:1fr; }
+  .nav { gap:var(--space-3); }
+  .nav .link, .corner, .margin-note { display:none; }
+}
+</style>
+</head>
+<body class="grain">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="pencil" x="-10%" y="-20%" width="120%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="3" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="3"/>
+  </filter>
+  <filter id="marker" x="-10%" y="-20%" width="120%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="8" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="4"/>
+  </filter>
+  <symbol id="tick" viewBox="0 0 60 50"><path d="M7 27 C 14 31, 18 36, 22 42 C 30 26, 40 15, 54 6"/></symbol>
+</svg>
+
+<nav class="nav">
+  <a class="logo" href="#top">skicirka</a>
+  <a class="link" href="#znacajke">Značajke</a>
+  <a class="link" href="#cijene">Cijene</a>
+  <a class="link" href="#sare">Šare</a>
+  <a class="btn" href="#cijene">Isprobaj</a>
+</nav>
+
+<!-- HERO -->
+<header id="top" class="grid-paper grid-paper--margin hero">
+  <span class="corner" style="left:1rem">X 45.81<br>Y 15.97</span>
+  <span class="corner" style="right:1rem">bok@skicirka.test</span>
+
+  <p class="note note--pencil margin-note" style="--r:-8deg">za one koji crtaju</p>
+  <h1>Ideje brže od <span class="word">olovke
+    <svg class="scribble scribble--marker draw under" viewBox="0 0 300 30" aria-hidden="true"><path pathLength="1" style="--delay:.4s" d="M6 20 C 50 8, 92 26, 140 16 S 232 8, 294 17"/></svg>
+  </span></h1>
+  <p class="note" style="--c:var(--grape);--r:5deg">(i od flomastera!)</p>
+  <p>Skiciraj, <span class="hl">označi</span> i pretvori u <span class="hl hl--pink">plan</span>.</p>
+  <div class="actions">
+    <a class="btn" href="#znacajke">Isprobaj besplatno</a>
+    <a class="btn btn--ghost" href="#sare">Pogledaj šare</a>
+  </div>
+
+  <svg class="scribble scribble--pen draw deco margin-note" style="--c:var(--sun);right:14%;top:24%;width:64px" viewBox="0 0 60 60" aria-hidden="true"><path pathLength="1" d="M30 5 C 31 20, 33 26, 55 30 C 35 33, 32 38, 30 55 C 27 38, 24 33, 5 30 C 24 27, 28 22, 30 5"/></svg>
+  <svg class="scribble scribble--pencil draw deco margin-note" style="left:13%;bottom:18%;width:90px" viewBox="0 0 80 80" aria-hidden="true"><path pathLength="1" d="M40 40 C 46 36, 48 48, 38 48 C 26 47, 27 28, 43 28 C 62 29, 61 59, 37 59 C 12 58, 13 18, 45 16 C 70 16, 76 42, 68 56"/></svg>
+</header>
+
+<!-- ZNAČAJKA -->
+<section id="znacajke" class="section">
+  <div class="wrap split">
+    <div class="stack">
+      <span class="label">01</span>
+      <p class="note" style="--c:var(--grape)">Skice, prevedene!</p>
+      <h2>Pametna <span class="word">skica
+        <svg class="scribble scribble--pen draw around" style="--c:var(--grape)" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M168 14 C 98 2, 14 18, 10 52 C 6 88, 98 96, 160 88 C 220 80, 242 52, 222 30 C 202 9, 134 6, 78 18"/></svg>
+      </span></h2>
+      <p>Nacrtaj grubu ideju, a mi je pretvorimo u čist tlocrt. Čćđšž rade <span class="hl">i u naslovima</span>.</p>
+      <a class="btn" href="#cijene" style="--c:var(--grape)">Pogledaj demo</a>
+    </div>
+    <div class="art">
+      <svg class="pic" viewBox="0 0 600 440" role="img" aria-label="Duotone ilustracija tlocrta">
+        <defs><pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#7B52D3"/></pattern></defs>
+        <rect width="600" height="440" fill="#7B52D3"/>
+        <path d="M0 300 L600 150 L600 440 L0 440Z" fill="#1F356E" opacity=".45"/>
+        <g transform="rotate(-8 300 220)">
+          <rect x="110" y="80" width="380" height="280" fill="#FDF4E1"/>
+          <rect x="110" y="80" width="380" height="280" fill="url(#dots)" opacity=".18"/>
+          <g fill="none" stroke="#1F356E" stroke-width="3">
+            <path d="M150 120 H450 V320 H150 Z M270 120 V230 H150 M270 230 H340 M390 230 H450 M340 230 V320"/>
+            <path d="M270 175 A40 40 0 0 1 310 215" stroke-width="1.5"/>
+            <circle cx="395" cy="170" r="28"/>
+          </g>
+        </g>
+        <path d="M430 400 L545 255 L570 275 L455 420 L425 428Z" fill="#FF7EB6" stroke="#2B2A2E" stroke-width="3"/>
+      </svg>
+      <span class="sticker deco" style="left:-1rem;top:-1rem">novo!</span>
+    </div>
+  </div>
+</section>
+
+<!-- KARTICE -->
+<section class="section grid-paper">
+  <div class="wrap">
+    <h2>Tri alata, <span class="hl hl--grass">jedna ruka</span></h2>
+    <div class="cards">
+      <article class="card" style="--r:-1.5deg;--tape:var(--sky)">
+        <h3>Olovka</h3>
+        <svg class="scribble scribble--pencil draw" viewBox="0 0 300 30" width="100%" aria-hidden="true"><path pathLength="1" d="M5 12 C 90 7, 200 9, 295 6"/><path pathLength="1" style="--delay:.35s" d="M22 22 C 110 17, 190 21, 278 16"/></svg>
+        <p>Zrnata i blijeda. Za komentare na margini.</p>
+        <p class="note note--pencil">hmm, probaj ovako</p>
+      </article>
+      <article class="card" style="--r:.5deg;--tape:var(--bubblegum)">
+        <h3>Kemijska</h3>
+        <svg class="scribble scribble--pen draw" style="--c:var(--cobalt)" viewBox="0 0 200 40" width="100%" aria-hidden="true"><path pathLength="1" d="M5 24 L 60 12 L 40 30 L 112 12 L 90 31 L 160 13 L 142 28 L 196 17"/></svg>
+        <p>Glatka i puna. Za zaokruživanje i strelice.</p>
+        <p class="note">bilješka uz naslov</p>
+      </article>
+      <article class="card" style="--r:1.5deg;--tape:var(--sun)">
+        <h3>Flomaster</h3>
+        <svg class="scribble scribble--marker draw" style="--c:var(--grass)" viewBox="0 0 300 30" width="100%" aria-hidden="true"><path pathLength="1" d="M6 20 C 50 8, 92 26, 140 16 S 232 8, 294 17"/></svg>
+        <p>Debeo i glasan. Za ono najvažnije.</p>
+        <p class="note note--marker" style="--c:var(--grape)">ovo je bitno!</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- PISMO -->
+<section class="section letter">
+  <p class="note" style="--c:var(--sun)">za sve koji šaraju po rubovima</p>
+  <h2>Otvoreno pismo
+    <svg class="scribble scribble--pen draw" style="--c:var(--bubblegum);display:inline-block;width:.7em;vertical-align:top" viewBox="0 0 70 60" aria-hidden="true"><path pathLength="1" d="M35 52 C 6 34, 4 10, 20 8 C 30 7, 35 16, 35 21 C 37 11, 46 5, 55 9 C 70 18, 60 38, 31 55"/></svg>
+  </h2>
+  <div class="sheet">
+    <p>Dragi crtači,</p>
+    <p>ideja rijetko dođe uredna. Dođe kao crta preko računa, krug oko riječi ili strelica koja vodi nikamo.</p>
+    <p>Ovaj dizajn tim šarama daje <span class="hl hl--sky">pravo mjesto</span>.</p>
+    <p class="note note--pencil" style="justify-self:end">— s ljubavlju, olovka</p>
+  </div>
+</section>
+
+<!-- CIJENE -->
+<section id="cijene" class="section grid-paper">
+  <div class="wrap">
+    <h2>Cijene</h2>
+    <p>Izmišljeni primjer paketa.</p>
+    <div class="cards">
+      <article class="card" style="--r:-1.5deg;--tape:var(--sky)">
+        <h3>Skica</h3><p class="price">0 € <small>/ mjesec</small></p>
+        <ul class="ticks">
+          <li><svg class="scribble scribble--pen" style="--c:var(--grass)" viewBox="0 0 60 50" aria-hidden="true"><use href="#tick"/></svg>3 projekta</li>
+          <li><svg class="scribble scribble--pen" style="--c:var(--grass)" viewBox="0 0 60 50" aria-hidden="true"><use href="#tick"/></svg>Osnovni alati</li>
+        </ul>
+        <a class="btn btn--ghost" href="#top">Kreni</a>
+      </article>
+      <article class="card" style="--r:.5deg;--tape:var(--bubblegum)">
+        <div class="best">
+          <span class="sticker">najbolji izbor!</span>
+        </div>
+        <h3>Nacrt</h3><p class="price">12 € <small>/ mjesec</small></p>
+        <ul class="ticks">
+          <li><svg class="scribble scribble--pen" style="--c:var(--grass)" viewBox="0 0 60 50" aria-hidden="true"><use href="#tick"/></svg>Neograničeni projekti</li>
+          <li><svg class="scribble scribble--pen" style="--c:var(--grass)" viewBox="0 0 60 50" aria-hidden="true"><use href="#tick"/></svg>Svi flomasteri</li>
+          <li><svg class="scribble scribble--pen" style="--c:var(--grass)" viewBox="0 0 60 50" aria-hidden="true"><use href="#tick"/></svg>Izvoz u PDF</li>
+        </ul>
+        <a class="btn" href="#top">Odaberi</a>
+      </article>
+      <article class="card" style="--r:1.5deg;--tape:var(--sun)">
+        <h3>Studio</h3><p class="price">39 € <small>/ tim</small></p>
+        <ul class="ticks">
+          <li><svg class="scribble scribble--pen" style="--c:var(--grass)" viewBox="0 0 60 50" aria-hidden="true"><use href="#tick"/></svg>Zajedničko crtanje</li>
+          <li><svg class="scribble scribble--pen" style="--c:var(--grass)" viewBox="0 0 60 50" aria-hidden="true"><use href="#tick"/></svg>Prioritetna podrška</li>
+        </ul>
+        <a class="btn btn--ghost" href="#top">Javi se</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section">
+  <div class="wrap" style="max-width:760px">
+    <p class="note" style="--c:var(--cobalt);margin-bottom:var(--space-3)">trebaš pomoć?</p>
+    <h2>Česta pitanja</h2>
+    <details open>
+      <summary>Mogu li promijeniti boje?<svg class="scribble scribble--pen" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 4 C 14 12, 16 19, 15 26 M4 16 C 12 14, 19 16, 26 14"/></svg></summary>
+      <p>Da. Sve boje su CSS tokeni, pa ih mijenjaš na jednom mjestu.</p>
+    </details>
+    <details>
+      <summary>Rade li hrvatski znakovi?<svg class="scribble scribble--pen" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 4 C 14 12, 16 19, 15 26 M4 16 C 12 14, 19 16, 26 14"/></svg></summary>
+      <p class="note note--marker" style="--r:0deg">Čačkalica, ćuk, đak, šešir, žaba.</p>
+    </details>
+  </div>
+</section>
+
+<!-- PALETA I ŠARE -->
+<section id="sare" class="section grid-paper">
+  <div class="wrap">
+    <h2>Boje i šare</h2>
+    <div class="swatches">
+      <div class="swatch"><i style="--s:var(--paper)"></i>paper<br>#FDF4E1</div>
+      <div class="swatch"><i style="--s:var(--ink)"></i>ink<br>#2B2A2E</div>
+      <div class="swatch"><i style="--s:var(--cobalt)"></i>cobalt<br>#3B60C5</div>
+      <div class="swatch"><i style="--s:var(--cobalt-deep)"></i>cobalt-deep<br>#1F356E</div>
+      <div class="swatch"><i style="--s:var(--tomato)"></i>tomato<br>#F0603A</div>
+      <div class="swatch"><i style="--s:var(--sun)"></i>sun<br>#FFC933</div>
+      <div class="swatch"><i style="--s:var(--grass)"></i>grass<br>#2FA66A</div>
+      <div class="swatch"><i style="--s:var(--bubblegum)"></i>bubblegum<br>#FF7EB6</div>
+      <div class="swatch"><i style="--s:var(--grape)"></i>grape<br>#7B52D3</div>
+      <div class="swatch"><i style="--s:var(--sky)"></i>sky<br>#59C3E8</div>
+    </div>
+    <div class="library">
+      <figure><svg class="scribble scribble--marker draw" viewBox="0 0 300 30" width="240" aria-hidden="true"><path pathLength="1" d="M6 20 C 50 8, 92 26, 140 16 S 232 8, 294 17"/></svg><figcaption>1 valovita</figcaption></figure>
+      <figure><svg class="scribble scribble--pencil draw" viewBox="0 0 300 30" width="240" aria-hidden="true"><path pathLength="1" d="M5 12 C 90 7, 200 9, 295 6"/><path pathLength="1" style="--delay:.35s" d="M22 22 C 110 17, 190 21, 278 16"/></svg><figcaption>2 dvostruka</figcaption></figure>
+      <figure><svg class="scribble scribble--pen draw" style="--c:var(--grape)" viewBox="0 0 240 100" width="180" aria-hidden="true"><path pathLength="1" d="M168 14 C 98 2, 14 18, 10 52 C 6 88, 98 96, 160 88 C 220 80, 242 52, 222 30 C 202 9, 134 6, 78 18"/></svg><figcaption>3 krug</figcaption></figure>
+      <figure><svg class="scribble scribble--pen draw" viewBox="0 0 160 100" width="140" aria-hidden="true"><path pathLength="1" d="M8 20 C 40 4, 86 14, 82 44 C 78 70, 48 56, 64 40 C 86 20, 122 44, 142 78"/><path pathLength="1" style="--delay:.7s" d="M122 72 L 143 80 L 146 57"/></svg><figcaption>4 strelica</figcaption></figure>
+      <figure><svg class="scribble scribble--pen draw" style="--c:var(--sun)" viewBox="0 0 60 60" width="60" aria-hidden="true"><path pathLength="1" d="M30 5 C 31 20, 33 26, 55 30 C 35 33, 32 38, 30 55 C 27 38, 24 33, 5 30 C 24 27, 28 22, 30 5"/></svg><figcaption>5 bljesak</figcaption></figure>
+      <figure><svg class="scribble scribble--marker draw" style="--c:var(--grass)" viewBox="0 0 60 50" width="56" aria-hidden="true"><path pathLength="1" d="M7 27 C 14 31, 18 36, 22 42 C 30 26, 40 15, 54 6"/></svg><figcaption>6 kvačica</figcaption></figure>
+      <figure><svg class="scribble scribble--pen draw" style="--c:var(--bubblegum)" viewBox="0 0 70 60" width="64" aria-hidden="true"><path pathLength="1" d="M35 52 C 6 34, 4 10, 20 8 C 30 7, 35 16, 35 21 C 37 11, 46 5, 55 9 C 70 18, 60 38, 31 55"/></svg><figcaption>7 srce</figcaption></figure>
+      <figure><svg class="scribble scribble--pen draw" viewBox="0 0 200 40" width="170" aria-hidden="true"><path pathLength="1" d="M5 24 L 60 12 L 40 30 L 112 12 L 90 31 L 160 13 L 142 28 L 196 17"/></svg><figcaption>8 žvrljotina</figcaption></figure>
+      <figure><svg class="scribble scribble--pencil draw" viewBox="0 0 80 80" width="80" aria-hidden="true"><path pathLength="1" d="M40 40 C 46 36, 48 48, 38 48 C 26 47, 27 28, 43 28 C 62 29, 61 59, 37 59 C 12 58, 13 18, 45 16 C 70 16, 76 42, 68 56"/></svg><figcaption>9 spirala</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot">
+    <p class="note" style="--c:var(--paper)">nacrtano rukom,<br>složeno na mreži.</p>
+    <div><span class="tag">Brzi linkovi</span><a href="#top">Početak</a><a href="#cijene">Cijene</a></div>
+    <div><span class="tag">Spoji se</span><a href="#top">Instagram</a><a href="#top">LinkedIn</a></div>
+  </div>
+  <div class="giant" aria-hidden="true">skicirka</div>
+</footer>
+
+<script>
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    e.target.classList.add("is-visible");
+    io.unobserve(e.target);
+  }
+}, { threshold: 0.6 });
+document.querySelectorAll(".draw").forEach((el) => io.observe(el));
+</script>
+</body>
+</html>

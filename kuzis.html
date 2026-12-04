@@ -67,16 +67,16 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .note { margin-top:18px; font:400 11px/1.6 var(--mono); opacity:.7; }
 
 /* zalijepljena slika: leži ispod platna, pa je profesor može označavati */
-.pasted { left:50%; top:130px; translate:-50% 0; z-index:1; margin:0; max-width:min(440px,42%); padding:8px 8px 6px; background:#fff; border:2px solid var(--ink); box-shadow:5px 5px 0 var(--ink); rotate:.8deg; animation:rise .4s ease both; }
+.pasted { left:50%; top:clamp(380px,40vh,480px); translate:-50% 0; z-index:1; margin:0; max-width:min(400px,42%); padding:8px 8px 6px; background:#fff; border:2px solid var(--ink); box-shadow:5px 5px 0 var(--ink); rotate:.8deg; animation:rise .4s ease both; }
 .pasted img { display:block; max-width:100%; max-height:46vh; margin-inline:auto; user-select:none; -webkit-user-drag:none; }
 .pasted figcaption { margin-top:6px; color:var(--violet); }
 .pasted .rm { position:absolute; right:-12px; top:-12px; z-index:3; width:26px; height:26px; padding:0; line-height:1; background:var(--black); color:var(--cream); border:0; border-radius:50%; }
 .dropping #board, #board.dropping { outline:3px dashed var(--pink); outline-offset:-8px; }
-@media (max-width:1100px) { .pasted { top:250px; max-width:46%; } }
-@media (max-width:760px) { .pasted { top:330px; max-width:80%; } }
+@media (max-width:1100px) { .pasted { top:440px; max-width:60%; } }
+@media (max-width:760px) { .pasted { top:430px; max-width:80%; } }
 
 /* izvori: bočni panel slijeva */
-.srcbtn { left:16px; top:14px; z-index:7; display:flex; align-items:center; gap:8px; padding:8px 13px; background:#F0F0EE; color:#111; border:0; border-radius:8px; box-shadow:0 0 0 1px rgba(0,0,0,.04),0 .5rem 1rem rgba(0,0,0,.05); }
+.srcbtn { left:16px; top:14px; z-index:7; display:flex; align-items:center; gap:8px; padding:8px 10px; background:#F0F0EE; color:#111; border:0; border-radius:8px; box-shadow:0 0 0 1px rgba(0,0,0,.04),0 .5rem 1rem rgba(0,0,0,.05); }
 .srcbtn svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; }
 .sources { left:0; top:0; bottom:0; z-index:15; display:flex; flex-direction:column; width:min(340px,88%); background:#F7F7F5; border-right:1px solid rgba(0,0,0,.08); box-shadow:1rem 0 2.5rem rgba(0,0,0,.08); animation:slidein .35s cubic-bezier(.22,1,.36,1) both; }
 @keyframes slidein { from { translate:-100% 0; } }
@@ -183,9 +183,8 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 
   <button class="abs menubtn mono" id="menuBtn" aria-expanded="false">Izbornik</button>
 
-  <button class="abs srcbtn mono" id="srcBtn" aria-expanded="false" aria-controls="sources">
+  <button class="abs srcbtn mono" id="srcBtn" aria-expanded="false" aria-controls="sources" aria-label="Izvori" title="Izvori">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></svg>
-    Izvori
   </button>
   <aside class="abs sources" id="sources" aria-label="Izvori" hidden>
     <header><h2>Izvori</h2><button id="srcClose" aria-label="Zatvori izvore">×</button></header>
@@ -339,8 +338,8 @@ function paint() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   for (const s of strokes) {
     ctx.globalCompositeOperation = s.tool === "eraser" ? "destination-out" : "source-over";
-    ctx.strokeStyle = s.tool === "marker" ? "rgba(209,35,154,.4)" : "#14101F";
-    ctx.lineWidth = s.tool === "eraser" ? 28 : s.tool === "marker" ? 15 : 4;
+    ctx.strokeStyle = s.color || (s.tool === "marker" ? "rgba(209,35,154,.4)" : "#14101F");
+    ctx.lineWidth = s.width || (s.tool === "eraser" ? 28 : s.tool === "marker" ? 15 : 4);
     ctx.lineCap = ctx.lineJoin = "round";
     ctx.beginPath(); ctx.moveTo(...s.points[0]); for (const p of s.points) ctx.lineTo(...p); ctx.stroke();
   }
@@ -395,6 +394,47 @@ async function addImage(file) {
   await think("gledam sliku", 1800);
   say("Hvala na slici, profesore! Vidim je. Što na njoj trebam primijetiti? Označi mi to olovkom ili flomasterom.");
 }
+// scenarij: profesor "dodaje" sliku (graf entropije novčića), bez datoteke i bez dodatnog AI komentara
+function demoGraph() {
+  const X = (p) => 50 + p * 320, Y = (h) => 205 - h * 160;
+  const pts = Array.from({ length: 99 }, (_, i) => { const p = (i + 1) / 100; return `${X(p).toFixed(1)},${Y(-(p * Math.log2(p) + (1 - p) * Math.log2(1 - p))).toFixed(1)}`; });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" font-family="Inter,Arial,sans-serif" font-size="13" fill="#111">
+    <rect width="400" height="250" fill="#fff"/>
+    <path d="M50 205H380M50 205V30" stroke="#111" stroke-width="1.5" fill="none"/>
+    <path d="M${X(.5)} 205V45" stroke="#999" stroke-dasharray="4 4"/>
+    <polyline points="${pts.join(" ")}" fill="none" stroke="#4A3A7A" stroke-width="3"/>
+    <circle cx="${X(.5)}" cy="${Y(1)}" r="5" fill="#D1239A"/>
+    <text x="${X(.5) + 10}" y="${Y(1) - 8}" fill="#D1239A">najveća: p = ½</text>
+    <text x="50" y="224" text-anchor="middle">0</text><text x="${X(.5)}" y="224" text-anchor="middle">½</text><text x="370" y="224" text-anchor="middle">1</text>
+    <text x="215" y="243" text-anchor="middle">vjerojatnost glave (p)</text>
+    <text x="44" y="${Y(1) + 4}" text-anchor="end">1</text><text x="44" y="209" text-anchor="end">0</text>
+    <text x="56" y="22">entropija novčića (bit)</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+async function showDemoImage() {
+  clearImage(); imgReacted = true; marks = 0;
+  pastedImg.src = demoGraph(); await pastedImg.decode().catch(() => {});
+  pasted.hidden = false; pasted.style.animation = "none"; pasted.offsetWidth; pasted.style.animation = "";
+  log("Ti", "(dodao/la sliku: graf entropije novčića)");
+  await wait(900);
+}
+// profesor crvenim flomasterom zaokružuje mjesta na slici; (fx, fy) su udjeli širine i visine slike, (rx, ry) polumjeri
+async function annotate(what, ...rings) {
+  const ir = pastedImg.getBoundingClientRect(), cr = canvas.getBoundingClientRect();
+  if (pasted.hidden || !ir.width) return;
+  log("Ti", `(označio/la na slici: ${what})`);
+  for (const [fx, fy, rx, ry] of rings) {
+    const cx = ir.left - cr.left + fx * ir.width, cy = ir.top - cr.top + fy * ir.height, R = [rx * ir.width, ry * ir.width];
+    const stroke = { tool: "pen", color: "#E3261F", width: 3.5, points: [] }; strokes.push(stroke);
+    const n = 56, start = -2.2 + Math.random() * .4;
+    for (let i = 0; i <= n; i++) {
+      const a = start + i / n * Math.PI * 2 * 1.12, k = 1 + (Math.random() - .5) * .08;
+      stroke.points.push([cx + Math.cos(a) * R[0] * k, cy + Math.sin(a) * R[1] * k]);
+      if (stroke.points.length > 1) { paint(); if (!reduced) await wait(13); }
+    }
+    paint(); await wait(300);
+  }
+}
 function markedOnImage(s) { // potez koji dodiruje sliku = profesor je nešto označio
   if (pasted.hidden || s.tool === "eraser") return;
   const r = pasted.getBoundingClientRect(), c = canvas.getBoundingClientRect();
@@ -422,7 +462,10 @@ addEventListener("drop", (e) => { board.classList.remove("dropping"); const f = 
 const AUDIO = {
   "Danas me učiš entropiju. Što je to?": "01-bok",
   "Aha! A kako tu neizvjesnost izračunam? Možete mi napisati formulu?": "02-formula",
-  "Zašto je tu logaritam? Što on zapravo govori?": "03-logaritam",
+  "Hmm, možete li mi to nekako pokazati? Imate li možda sliku ili graf?": "09-pokazi",
+  "Aha, vidim krivulju! Što točno trebam primijetiti na njoj?": "10-krivulja",
+  "Zašto je vrh baš kod jedne polovine? Što se događa na rubovima?": "11-vrh",
+  "Aha, što je ishod sigurniji, entropija je manja. Sad mi je jasnije. A zašto je u formuli logaritam? Što on zapravo govori?": "03-logaritam",
   "Super. A koliko je onda log₂ od jedne polovine?": "04-polovina",
   "Ovo s polovinom mi još nije jasno, zapisao sam si. I zašto je ispred formule minus?": "05-minus",
   "Hvala, profesore! Pod „Naučeno” je ono što sam zapamtio.": "06-hvala",
@@ -465,7 +508,8 @@ mini.onclick = () => { mini.hidden = true; pop.hidden = false; };
 
 /* ───────── slušanje ───────── */
 let expect = null, listening = false, recognition = null, session = 0;
-function turn(demo, writing, handler) { expect = { demo, writing, handler, written: false }; mic.disabled = false; }
+// action = što profesor radi dok govori (npr. doda sliku ili nešto označi); writing = što piše na bilješku (može biti null)
+function turn(demo, writing, handler, action = null) { expect = { demo, writing, handler, action, written: false }; mic.disabled = false; }
 function setListening(on) {
   listening = on; board.classList.toggle("listening", on);
   mic.textContent = on ? "Slušam… stani" : "Govori";
@@ -520,6 +564,8 @@ let writingDone = Promise.resolve();
 function writeStep(step) {
   if (step.written) return;
   step.written = true;
+  if (step.action) writingDone = writingDone.then(step.action);
+  if (!step.writing) return;
   const [id, lines] = step.writing, card = $("#" + id);
   writingDone = writingDone.then(async () => {
     card.hidden = false;
@@ -583,20 +629,30 @@ turn("Entropija mjeri koliko je ishod neizvjestan. Kod poštenog novčića je na
   await ask("Aha! A kako tu neizvjesnost izračunam? Možete mi napisati formulu?", "mjera neizvjesnosti");
   turn("Svaku vjerojatnost pomnožim s njezinim logaritmom, sve zbrojim i stavim minus.",
     ["cardA", ["H = − Σ p · log₂ p"]], async () => {
-    await ask("Zašto je tu logaritam? Što on zapravo govori?", "log₂ p");
-    turn("Logaritam je obrnuto od potenciranja. Govori na koju potenciju dignem bazu.",
-      ["cardB", ["log₂ 8 = 3  jer  2³ = 8"]], async () => {
-      await ask("Super. A koliko je onda log₂ od jedne polovine?", "log₂ 8");
-      turn("Hmm, mislim jedna trećina. Nisam siguran kako ide s tim.",
-        ["cardB", ["log₂ ½ = ⅓ ?"]], async () => {
-        await ask("Ovo s polovinom mi još nije jasno, zapisao sam si. I zašto je ispred formule minus?", "⅓ ?", "−");
-        turn("Vjerojatnost je najviše jedan, pa je logaritam nula ili negativan. Minus to okrene u plus.",
-          ["cardB", ["p ≤ 1 → log p ≤ 0, zato minus"]], async () => {
-          await ask("Hvala, profesore! Pod „Naučeno” je ono što sam zapamtio.");
-          mic.disabled = true; showDone();
-        });
-      });
-    });
+    // novi slučaj uporabe: profesor dodaje sliku, označava na njoj i objašnjava, a AI učenik pita
+    await ask("Hmm, možete li mi to nekako pokazati? Imate li možda sliku ili graf?");
+    turn("Imam, evo. Pogledaj ovaj graf entropije novčića.", null, async () => {
+      await ask("Aha, vidim krivulju! Što točno trebam primijetiti na njoj?");
+      turn("Pogledaj vrh krivulje. Tu je entropija najveća, jedan bit, kad su glava i pismo jednako vjerojatni.", null, async () => {
+        await ask("Zašto je vrh baš kod jedne polovine? Što se događa na rubovima?");
+        turn("Na rubovima je ishod siguran, pa nema iznenađenja i entropija je nula. Što je ishod predvidljiviji, entropija je manja.", null, async () => {
+          await ask("Aha, što je ishod sigurniji, entropija je manja. Sad mi je jasnije. A zašto je u formuli logaritam? Što on zapravo govori?", "log₂ p");
+          turn("Logaritam je obrnuto od potenciranja. Govori na koju potenciju dignem bazu.",
+            ["cardB", ["log₂ 8 = 3  jer  2³ = 8"]], async () => {
+            await ask("Super. A koliko je onda log₂ od jedne polovine?", "log₂ 8");
+            turn("Hmm, mislim jedna trećina. Nisam siguran kako ide s tim.",
+              ["cardB", ["log₂ ½ = ⅓ ?"]], async () => {
+              await ask("Ovo s polovinom mi još nije jasno, zapisao sam si. I zašto je ispred formule minus?", "⅓ ?", "−");
+              turn("Vjerojatnost je najviše jedan, pa je logaritam nula ili negativan. Minus to okrene u plus.",
+                ["cardB", ["p ≤ 1 → log p ≤ 0, zato minus"]], async () => {
+                await ask("Hvala, profesore! Pod „Naučeno” je ono što sam zapamtio.");
+                mic.disabled = true; showDone();
+              });
+            });
+          });
+          }, () => annotate("rubovi krivulje", [.14, .78, .06, .08], [.91, .78, .06, .08]));
+        }, () => annotate("vrh krivulje", [.525, .2, .1, .08]));
+      }, showDemoImage);
   });
 });
 

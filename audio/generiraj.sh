@@ -7,11 +7,14 @@ while IFS='|' read -r name text; do
 done <<'LINES'
 01-bok|Danas me učiš entropiju. Što je to?
 02-formula|Aha! A kako tu neizvjesnost izračunam? Možete mi napisati formulu?
-03-logaritam|Zašto je tu logaritam? Što on zapravo govori?
+03-logaritam|Aha, što je ishod sigurniji, entropija je manja. Sad mi je jasnije. A zašto je u formuli logaritam? Što on zapravo govori?
 04-polovina|Super. A koliko je onda log dva od jedne polovine?
 05-minus|Ovo s polovinom mi još nije jasno, zapisao sam si. I zašto je ispred formule minus?
 06-hvala|Hvala, profesore! Pod naučeno je ono što sam zapamtio.
 07-slika|Hvala na slici, profesore! Vidim je. Što na njoj trebam primijetiti? Označi mi to olovkom ili flomasterom.
 08-oznaka|Aha, označio si taj dio slike. Dobro, pazit ću na njega. Kako se to povezuje s entropijom? Objasni mi.
+09-pokazi|Hmm, možete li mi to nekako pokazati? Imate li možda sliku ili graf?
+10-krivulja|Aha, vidim krivulju! Što točno trebam primijetiti na njoj?
+11-vrh|Zašto je vrh baš kod jedne polovine? Što se događa na rubovima?
 LINES
 

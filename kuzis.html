@@ -209,6 +209,7 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 
   <div class="abs panel" id="panel" hidden>
     <div class="mono">Prototip: odgovori su unaprijed napisani</div>
+    <label><input type="checkbox" id="voiceOn" checked> Glas AI učenika</label>
     <label><input type="checkbox" id="realMic"> Koristi pravi mikrofon</label>
     <small>Bez kvačice se govor simulira. Pravo prepoznavanje ovisi o pregledniku, a on zvuk može slati vanjskom servisu.</small>
     <div class="mono" style="margin-top:16px">Razgovor</div>
@@ -362,6 +363,27 @@ addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].inc
 addEventListener("dragleave", (e) => { if (!e.relatedTarget) board.classList.remove("dropping"); });
 addEventListener("drop", (e) => { board.classList.remove("dropping"); const f = e.dataTransfer?.files?.[0]; if (f?.type.startsWith("image/")) { e.preventDefault(); addImage(f); } });
 
+/* ───────── glas AI učenika: unaprijed snimljene datoteke u audio/ (vidi audio/generiraj.sh) ───────── */
+const AUDIO = {
+  "Danas me učiš entropiju. Što je to?": "01-bok",
+  "Aha! A kako tu neizvjesnost izračunam? Možete mi napisati formulu?": "02-formula",
+  "Zašto je tu logaritam? Što on zapravo govori?": "03-logaritam",
+  "Super. A koliko je onda log₂ od jedne polovine?": "04-polovina",
+  "Ovo s polovinom mi još nije jasno, zapisao sam si. I zašto je ispred formule minus?": "05-minus",
+  "Hvala, profesore! Pod „Naučeno” je ono što sam zapamtio.": "06-hvala",
+  "Hvala na slici, profesore! Vidim je. Što na njoj trebam primijetiti? Označi mi to olovkom ili flomasterom.": "07-slika",
+  "Aha, označio si taj dio slike. Dobro, pazit ću na njega. Kako se to povezuje s entropijom? Objasni mi.": "08-oznaka",
+};
+const voice = new Audio(); let pendingVoice = null;
+function stopVoice() { voice.pause(); pendingVoice = null; }
+function speak(text) {
+  stopVoice();
+  const f = AUDIO[text]; if (!f || !$("#voiceOn").checked) return;
+  voice.src = `audio/${f}.m4a`;
+  voice.play().catch(() => { pendingVoice = f; }); // preglednik blokira zvuk prije prvog klika: pusti ga čim korisnik nešto pritisne
+}
+for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { if (pendingVoice) { const f = pendingVoice; pendingVoice = null; voice.src = `audio/${f}.m4a`; voice.play().catch(() => {}); } }, { capture: true });
+
 /* ───────── skočni prozor ───────── */
 function log(who, text) { const li = document.createElement("li"), b = document.createElement("b"); b.textContent = who; li.append(b, text); $("#history").append(li); }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
@@ -375,7 +397,7 @@ async function think(label, ms = 3000) {
 }
 function say(text, { why, options = [] } = {}) {
   const box = el("div", "answer"), head = el("header", "mono", "AI učenik"), close = el("button", "", "×");
-  close.setAttribute("aria-label", "Smanji"); close.onclick = () => { pop.hidden = true; mini.hidden = false; };
+  close.setAttribute("aria-label", "Smanji"); close.onclick = () => { stopVoice(); pop.hidden = true; mini.hidden = false; };
   head.append(close); box.append(head, el("p", "", text));
   if (why) box.append(el("div", "why", why));
   if (options.length) {
@@ -383,7 +405,7 @@ function say(text, { why, options = [] } = {}) {
     for (const o of options) { const b = el("button", "", o); b.onclick = () => submit(o); row.append(b); }
     box.append(row);
   }
-  showPop("say", box); log("AI učenik", text);}
+  showPop("say", box); log("AI učenik", text); speak(text);}
 mini.onclick = () => { mini.hidden = true; pop.hidden = false; };
 
 /* ───────── slušanje ───────── */
@@ -395,7 +417,7 @@ function setListening(on) {
 }
 function submit(text) {
   const t = expect; if (!t || !text.trim()) return;
-  writeStep(t); expect = null; session++; recognition?.abort(); recognition = null; setListening(false);
+  stopVoice(); writeStep(t); expect = null; session++; recognition?.abort(); recognition = null; setListening(false);
   mic.disabled = true; caption.hidden = true; $("#typed").hidden = true; $("#input").value = "";
   pop.hidden = mini.hidden = true; log("Ti", text.trim()); t.handler(text.trim());
 }
@@ -407,7 +429,7 @@ async function listen() {
     session++; recognition?.abort(); recognition = null; setListening(false);
     return $("#realMic").checked ? (heard ? submit(heard) : showCaption("")) : submit(expect.demo);
   }
-  const id = ++session; setListening(true); pop.hidden = true; mini.hidden = !popIn.querySelector(".answer");
+  stopVoice(); const id = ++session; setListening(true); pop.hidden = true; mini.hidden = !popIn.querySelector(".answer");
   if ($("#realMic").checked) {
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Speech) { setListening(false); return showCaption("Ovaj preglednik nema prepoznavanje govora. Koristi „Tipkaj”."); }
@@ -434,6 +456,7 @@ $("#kbd").onclick = () => {
 };
 $("#typed").onsubmit = (e) => { e.preventDefault(); submit($("#input").value); };
 $("#menuBtn").onclick = () => { const p = $("#panel"); p.hidden = !p.hidden; $("#menuBtn").setAttribute("aria-expanded", !p.hidden); };
+$("#voiceOn").onchange = (e) => { if (!e.target.checked) stopVoice(); };
 $("#restart").onclick = () => location.reload();
 addEventListener("keydown", (e) => { if (e.code === "Space" && e.target === document.body) { e.preventDefault(); listen(); } });
 
@@ -499,7 +522,7 @@ async function ask(question, ...unclear) {
   say(question);
 }
 
-say("Bok, profesore! Danas me učiš entropiju. Što je to?");
+say("Danas me učiš entropiju. Što je to?");
 turn("Entropija mjeri koliko je ishod neizvjestan. Kod poštenog novčića je najveća.",
   ["cardA", ["Entropija = mjera neizvjesnosti", "novčić 50/50 → najveća"]], async () => {
   await ask("Aha! A kako tu neizvjesnost izračunam? Možete mi napisati formulu?", "mjera neizvjesnosti");

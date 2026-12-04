@@ -24,32 +24,46 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .abs { position:absolute; }
 .menubtn { right:20px; top:14px; z-index:7; background:none; border:0; padding:4px; }
 
-.node { right:44px; top:56px; width:min(380px,36%); z-index:1; pointer-events:none; }
-.node h1 { margin:2px 0 0; font-size:clamp(30px,4.4vw,64px); font-weight:800; line-height:1; letter-spacing:-.02em; text-transform:uppercase; overflow-wrap:anywhere; }
-.node p { margin:10px 0 0; font:400 12px/1.55 var(--mono); }
-.graph { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:16px; }
-.graph span { padding:5px 9px; border:1px solid var(--ink); font-size:10px; transition:background .4s; }
-.graph em { font-style:normal; }
-.graph span[data-s="now"] { background:var(--paper); }
-.graph span[data-s="gap"] { border:2px dashed var(--pink); color:#8E0F66; animation:blink 1s ease 3; }
-.graph span[data-s="ok"] { background:var(--ink); color:var(--cream); }
-@keyframes blink { 50% { opacity:.35; } }
-
 .card { left:6%; top:76px; width:min(420px,calc(50% - 260px)); padding:20px 26px; background:var(--lav); box-shadow:0 14px 30px rgba(74,58,122,.22); rotate:-1.2deg; pointer-events:none; z-index:1; animation:rise .4s ease both; }
 .card div { color:#2F2159; }
 .card p { margin:6px 0 0; font:600 clamp(20px,2.3vw,31px)/1.25 var(--hand); color:var(--ink); }
 @keyframes rise { from { opacity:0; translate:0 12px; } }
-.circled { position:relative; display:inline-block; }
-.circled svg { position:absolute; left:-10%; top:-22%; width:120%; height:150%; overflow:visible; }
-.circled ellipse { fill:none; stroke:var(--pink); stroke-width:3; vector-effect:non-scaling-stroke; animation:fade .6s ease both; }
-@keyframes fade { from { opacity:0; } }
+.card { rotate:var(--r,-1.2deg); }
+.cardA { --r:-1.2deg; left:5%; }
+.cardB { --r:1.1deg; left:auto; right:5%; top:96px; }
+.card p.writing::after { content:"✎"; margin-left:3px; color:var(--violet); }
 
-.stack { left:36%; bottom:150px; width:190px; text-align:center; z-index:1; pointer-events:none; }
-.stack div:not(.mono) { margin-top:6px; padding:7px; background:var(--paper); border:2px solid var(--ink); box-shadow:3px 3px 0 var(--ink); font:700 12px var(--mono); animation:rise .45s ease both; }
-
-.plant { left:20px; top:16px; z-index:1; pointer-events:none; width:34px; height:34px; overflow:visible; }
-.plant .grow { transform-box:fill-box; transform-origin:50% 100%; scale:0; transition:scale .7s cubic-bezier(.34,1.56,.64,1); }
-.plant[data-level="1"] .g1, .plant[data-level="2"] .g1, .plant[data-level="2"] .g2 { scale:1; }
+/* gumb "Naučeno" i prikaz od prvih principa */
+.done { right:20px; bottom:20px; z-index:6; display:grid; gap:8px; width:230px; padding:14px 18px; text-align:left; background:var(--black); color:var(--cream); border:0; border-radius:18px; box-shadow:0 14px 34px rgba(74,58,122,.35); animation:rise .5s ease both; }
+.done span { display:flex; justify-content:space-between; }
+.bar { display:flex; height:8px; overflow:hidden; background:rgba(255,255,255,.16); border-radius:99px; }
+.bar i { width:0; transition:width .9s cubic-bezier(.22,1,.36,1); }
+.ok { --s:#0A5241; --b:#3FA98A; --t:#A8EBD3; }
+.part { --s:#6B5310; --b:#D9AE3C; --t:#FFE5A1; }
+.no { --s:#742A16; --b:#D8704F; --t:#FFC9B6; }
+.bar i.ok, .bar i.part, .bar i.no { background:var(--b); }
+.sheet { position:absolute; inset:0; z-index:20; overflow-y:auto; padding:26px clamp(14px,4vw,56px) 40px; background:#191919; color:#D8D6D0; animation:rise .35s ease both; }
+.sheet > * { max-width:1180px; margin-inline:auto; }
+.sheet header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+.sheet h2 { margin:4px 0 0; font-size:clamp(28px,4vw,46px); line-height:1.05; color:#fff; }
+.sheet header button { padding:9px 16px; background:none; color:#D8D6D0; border:1px solid #666; border-radius:99px; }
+.sheet .bar { height:12px; margin-top:18px; }
+.legend { display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:12px; font-size:14px; }
+.legend span::before { content:""; display:inline-block; width:13px; height:13px; margin-right:7px; vertical-align:-1px; background:var(--s); border:1px solid var(--b); border-radius:3px; }
+#tree { display:block; width:100%; height:auto; margin-top:18px; }
+#tree .link { stroke:#8B8984; stroke-width:2.5; fill:none; }
+#tree .back { stroke:#E0603A; stroke-width:2.5; stroke-dasharray:9 7; fill:none; }
+#tree g[role] { cursor:pointer; outline:none; }
+#tree rect { fill:var(--s); stroke:var(--b); stroke-width:1.5; }
+#tree text { fill:var(--t); font:600 24px var(--sans); text-anchor:middle; dominant-baseline:central; }
+#tree g[aria-pressed="true"] rect, #tree g:focus-visible rect { stroke:#fff; stroke-width:3.5; }
+.detail { margin-top:14px; padding:18px 20px; background:#232323; border-left:4px solid var(--b); border-radius:8px; }
+.detail h3 { margin:0 0 6px; font-size:21px; color:#fff; }
+.detail h3 small { margin-left:10px; color:var(--t); font:700 11px var(--mono); text-transform:uppercase; }
+.detail p { margin:6px 0 0; line-height:1.45; }
+.detail q { font:600 22px var(--hand); color:#CDB8FF; }
+.detail button { margin-top:12px; padding:8px 14px; background:#D8D6D0; color:#191919; border:0; border-radius:99px; font-size:13px; }
+.note { margin-top:18px; font:400 11px/1.6 var(--mono); opacity:.7; }
 
 /* alati */
 .tools { left:16px; bottom:16px; z-index:5; display:flex; align-items:center; gap:4px; padding:5px; background:var(--black); color:var(--cream); border-radius:8px; }
@@ -105,15 +119,12 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .panel > button { padding:8px 14px; color:var(--black); background:var(--cream); border:0; border-radius:99px; font-size:13px; }
 
 @media (max-width:1100px) {
-  .card { top:210px; width:min(420px,50%); }
-  .node { top:210px; }
+  .card { top:230px; width:44%; }
 }
 @media (max-width:760px) {
-  .node { right:14px; top:200px; width:40%; }
-  .node p { display:none; }
-  .card { left:14px; top:200px; width:52%; padding:12px 14px; }
-  .stack { left:auto; right:14px; top:336px; bottom:auto; width:140px; }
-  .stack div:not(.mono) { margin-top:3px; padding:2px; font-size:10px; box-shadow:2px 2px 0 var(--ink); }
+  .card { top:200px; width:46%; padding:12px 14px; }
+  .cardA { left:12px; } .cardB { right:12px; }
+  .done { right:10px; bottom:118px; width:200px; }
   .tools { left:0; right:0; bottom:8px; width:fit-content; margin-inline:auto; }
   .dock { bottom:62px; width:calc(100% - 24px); }
   .pop, .mini { top:10px; }
@@ -133,23 +144,8 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 
   <button class="abs menubtn mono" id="menuBtn" aria-expanded="false">Izbornik</button>
 
-  <svg class="abs plant" id="plant" data-level="0" viewBox="0 0 48 48" fill="none" stroke="#14101F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Biljka napretka">
-    <path d="M14 34 H34 L31 46 H17 Z" fill="#14101F"/><path d="M24 34 V28"/>
-    <path class="grow g1" d="M24 34 V18 M24 26 C14 27 12 21 12 18 C19 17 23 20 24 26 M24 22 C33 23 36 17 36 14 C29 13 25 16 24 22" fill="#FBF7FF"/>
-    <g class="grow g2"><path d="M24 20 V10"/><circle cx="24" cy="8" r="7" fill="#D1239A"/><circle cx="24" cy="8" r="2.5" fill="#FBEFE0"/></g>
-  </svg>
-
-  <div class="abs node">
-    <div class="mono" id="nodeKicker">Čvor 03 / provjeravamo</div>
-    <h1 id="nodeTitle">Rekur&shy;zija</h1>
-    <p id="nodeText">Objasni temu svojim riječima. Učenik sluša.</p>
-    <div class="graph mono">
-      <span id="n-fun">Funkcije</span><em>→</em><span id="n-stack">Stog poziva</span><em>→</em><span id="n-rec" data-s="now">Rekurzija</span>
-    </div>
-  </div>
-
-  <div class="abs card" id="card" hidden><div class="mono">Luka objašnjava</div><div id="lines" aria-live="polite"></div></div>
-  <div class="abs stack" id="stack"></div>
+  <div class="abs card cardA" id="cardA" hidden><div class="mono">Luka piše</div><div class="lines"></div></div>
+  <div class="abs card cardB" id="cardB" hidden><div class="mono">Luka dopisuje</div><div class="lines"></div></div>
 
   <canvas id="draw" aria-label="Ploča za crtanje"></canvas>
 
@@ -172,6 +168,23 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 
   <div class="abs pop" id="pop" aria-live="polite" hidden><div class="in" id="popIn"></div></div>
   <button class="abs mini" id="mini" aria-label="Prikaži zadnji odgovor" hidden></button>
+
+  <button class="abs done" id="done" hidden>
+    <span class="mono"><b>Naučeno</b><b id="donePct"></b></span>
+    <div class="bar" id="doneBar"><i class="ok"></i><i class="part"></i><i class="no"></i></div>
+  </button>
+
+  <section class="sheet" id="learned" aria-label="Naučeno" hidden>
+    <header>
+      <div><div class="mono">Entropija, od prvih principa</div><h2 id="score"></h2></div>
+      <button id="closeLearned">Natrag na ploču</button>
+    </header>
+    <div class="bar" id="sheetBar"><i class="ok"></i><i class="part"></i><i class="no"></i></div>
+    <div class="legend" id="legend"></div>
+    <svg id="tree" viewBox="0 0 1140 380" aria-label="Pojmovi od kojih se gradi entropija"></svg>
+    <div class="detail" id="detail"></div>
+    <p class="note">Prototip: ocjene su unaprijed napisane za demo. Ovo je prikaz za sada, a ne trajna oznaka. Zadnju riječ imaš ti.</p>
+  </section>
 
   <div class="abs panel" id="panel" hidden>
     <div class="mono">Prototip: odgovori su unaprijed napisani</div>
@@ -317,14 +330,14 @@ mini.onclick = () => { mini.hidden = true; pop.hidden = false; };
 
 /* ───────── slušanje ───────── */
 let expect = null, listening = false, recognition = null, session = 0;
-function turn(demo, handler) { expect = { demo, handler }; mic.disabled = false; }
+function turn(demo, writing, handler) { expect = { demo, writing, handler, written: false }; mic.disabled = false; }
 function setListening(on) {
   listening = on; board.classList.toggle("listening", on);
   mic.textContent = on ? "Slušam… stani" : "Govori";
 }
 function submit(text) {
   const t = expect; if (!t || !text.trim()) return;
-  expect = null; session++; recognition?.abort(); recognition = null; setListening(false);
+  writeStep(t); expect = null; session++; recognition?.abort(); recognition = null; setListening(false);
   mic.disabled = true; caption.hidden = true; $("#typed").hidden = true; $("#input").value = "";
   pop.hidden = mini.hidden = true; log("Ti", text.trim()); t.handler(text.trim());
 }
@@ -347,6 +360,7 @@ async function listen() {
     recognition.onend = () => { if (id !== session || failed) return; heard ? submit(heard) : setListening(false); };
     recognition.start();
   } else {
+    writeStep(expect);
     const words = expect.demo.split(" ");
     for (let i = 1; i <= words.length; i++) {
       await wait(190); if (id !== session) return;
@@ -365,76 +379,95 @@ $("#menuBtn").onclick = () => { const p = $("#panel"); p.hidden = !p.hidden; $("
 $("#restart").onclick = () => location.reload();
 addEventListener("keydown", (e) => { if (e.code === "Space" && e.target === document.body) { e.preventDefault(); listen(); } });
 
-/* ───────── scenarij demoa ───────── */
-function note(text) { $("#card").hidden = false; const p = el("p", "", text); $("#lines").append(p); return p; }
-function graph(id, state) { $("#n-" + id).dataset.s = state; }
-function nodeInfo(kicker, title, text) { $("#nodeKicker").textContent = kicker; $("#nodeTitle").textContent = title; $("#nodeText").textContent = text; }
+/* ───────── scenarij demoa: Luka je profesor, AI je učenik ───────── */
+let writingDone = Promise.resolve();
+function writeStep(step) {
+  if (step.written) return;
+  step.written = true;
+  const [id, lines] = step.writing, card = $("#" + id);
+  writingDone = writingDone.then(async () => {
+    card.hidden = false;
+    for (const line of lines) {
+      const p = el("p", "writing"); card.querySelector(".lines").append(p);
+      if (reduced) p.textContent = line;
+      else for (const ch of line) { p.textContent += ch; await wait(42); }
+      p.classList.remove("writing");
+    }
+  });
+}
+// AI pričeka da Luka dopiše, "zapamti" i tek onda pita
+async function ask(question) {
+  await writingDone;
+  await think("slušam i pamtim", 2400);
+  say(question);
+}
 
-turn("Rekurzija je kad funkcija poziva samu sebe.", async () => {
-  note("rekurzija = funkcija zove samu sebe");
-  await think("slažem pitanje");
-  say("A ako stalno zove samu sebe, kako zna kad treba stati?");
-  turn("Ima uvjet za zaustavljanje, na primjer kad je n jednak jedan.", async () => {
-    note("stane kad je n == 1");
-    await think("razmišljam");
-    say("A gdje su pozivi koji još čekaju rezultat?");
-    turn("Nisam siguran. Valjda se izvrše redom kojim su pozvani?", gap);
-  });
-});
-async function gap() {
-  const p = note("pozivi se izvrše ");
-  const mark = el("span", "circled", "redom?");
-  mark.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="60" cy="35" rx="56" ry="30" transform="rotate(-4 60 35)"/></svg>');
-  p.append(mark);
-  await think("tražim temelj", 4000);
-  graph("fun", "ok"); graph("stack", "gap"); graph("rec", "");
-  nodeInfo("Čvor 02 / moguća praznina", "Stog poziva", "Jedan odgovor nije presuda. Tvoje je da odlučiš što dalje.");
-  proposal();
-}
-function proposal() {
-  say("Mislim da zapinje korak ranije, na stogu poziva.", {
-    why: "Zašto: rekao si da se pozivi izvrše redom. Na stogu posljednji završava prvi. Izvor (primjer): skripta, pogl. 4, str. 37",
-    options: ["Idemo na temelj", "Ne slažem se", "Prijavi pogrešku"],
-  });
-  turn("Idemo na temelj.", async (t) => {
-    if (/prijav/i.test(t)) {
-      say("Zabilježeno. U prototipu se prijava nikamo ne šalje.", { options: ["Idemo na temelj"] });
-      return turn("Idemo na temelj.", foundation);
-    }
-    if (/ne sla/i.test(t)) {
-      await think("pripremam zadatak", 2200);
-      say("Moguće da griješim. Provjerimo kratkim zadatkom.", { options: ["Može"] });
-      return turn("Može.", foundation);
-    }
-    foundation();
-  });
-}
-async function foundation() {
-  await think("crtam", 2400);
-  $("#stack").innerHTML = '<div class="mono">Stog poziva</div><div style="animation-delay:.8s">f(1) ← vrh</div><div style="animation-delay:.45s">f(2) čeka</div><div style="animation-delay:.1s">f(3) čeka</div>';
-  graph("stack", "now");
-  nodeInfo("Čvor 02 / provjeravamo", "Stog poziva", "Kratka runda na temelju.");
-  quiz("f(3) zove f(2), a f(2) zove f(1). Koji prvi završi?");
-}
-function quiz(question) {
-  say(question, { options: ["f(3)", "f(1)"] });
-  turn("Prvi završi f od jedan.", async (t) => {
-    await think("provjeravam", 1800);
-    const one = /(\b1\b|f\s*\(1\)|jedan)/i.test(t), other = /(f\s*\([23]\)|\btri\b|\bdva\b)/i.test(t);
-    if (!one || other) return quiz("Još ne. Tko je na vrhu stoga i ne čeka nikoga?");
-    graph("stack", "ok"); graph("rec", "now"); $("#plant").dataset.level = 1;
-    nodeInfo("Čvor 03 / natrag na početak", "Rekur­zija", "Objasni ponovno, sada sa stogom.");
-    say("Tako je. Sad mi opet objasni rekurziju, ali sa stogom.");
-    turn("Funkcija zove samu sebe do uvjeta zaustavljanja. Pozivi čekaju na stogu i završavaju obrnutim redom.", async () => {
-      note("zadnji pozvan → prvi gotov ✓");
-      await think("uspoređujem", 2600);
-      graph("rec", "ok"); $("#plant").dataset.level = 2;
-      nodeInfo("Čvor 03 / za sada u redu", "Kužiš!", "Prikaz se mijenja kako dalje učiš.");
-      say("Sad kužim i ja. Danas smo popunili jedan temelj: stog poziva.");
-      mic.disabled = true;
+say("Bok, profesore! Danas me učiš entropiju. Što je to?");
+turn("Entropija mjeri koliko je ishod neizvjestan. Kod poštenog novčića je najveća.",
+  ["cardA", ["Entropija = mjera neizvjesnosti", "novčić 50/50 → najveća"]], async () => {
+  await ask("Aha! A kako je izračunam? Možete mi napisati formulu?");
+  turn("Svaku vjerojatnost pomnožim s njezinim logaritmom, sve zbrojim i stavim minus.",
+    ["cardA", ["H = − Σ p · log₂ p"]], async () => {
+    await ask("Zašto je tu logaritam? Što on zapravo govori?");
+    turn("Logaritam je obrnuto od potenciranja. Govori na koju potenciju dignem bazu.",
+      ["cardB", ["log₂ 8 = 3  jer  2³ = 8"]], async () => {
+      await ask("Super. A koliko je onda log₂ od jedne polovine?");
+      turn("Hmm, mislim jedna trećina. Nisam siguran kako ide s tim.",
+        ["cardB", ["log₂ ½ = ⅓ ?"]], async () => {
+        await ask("Zapisao sam si to. Još nešto: zašto je ispred formule minus?");
+        turn("Vjerojatnost je najviše jedan, pa je logaritam nula ili negativan. Minus to okrene u plus.",
+          ["cardB", ["p ≤ 1 → log p ≤ 0, zato minus"]], async () => {
+          await ask("Hvala, profesore! Pod „Naučeno” je ono što sam zapamtio.");
+          mic.disabled = true; showDone();
+        });
+      });
     });
   });
+});
+
+/* ───────── Naučeno: gradivo rastavljeno na pojmove ───────── */
+const STATUS = { ok: "dobro objašnjeno", part: "djelomično", no: "još nije" };
+const CONCEPTS = [
+  { id: "zbr", name: "Zbrajanje", s: "ok", x: 20, y: 140, quote: "sve zbrojim", why: "Ispravno si rekao da se doprinosi svih ishoda zbrajaju." },
+  { id: "mno", name: "Množenje", s: "ok", x: 250, y: 140, quote: "Svaku vjerojatnost pomnožim s njezinim logaritmom", why: "Ispravno primijenjeno u formuli." },
+  { id: "raz", name: "Razlomci", s: "ok", x: 480, y: 10, quote: "Vjerojatnost je najviše jedan", why: "Vjerojatnosti kao dijelove cjeline koristiš ispravno." },
+  { id: "pot", name: "Potencije", s: "no", x: 480, y: 140, quote: "log₂ ½ = ⅓ ?", why: "Nedostaje negativni eksponent: 2⁻¹ = ½, pa je log₂ ½ = −1.", next: "Ponovi negativne eksponente pa opet objasni log₂ ½." },
+  { id: "log", name: "Logaritmi", s: "part", x: 710, y: 140, quote: "Govori na koju potenciju dignem bazu", why: "Definicija je točna, ali primjer s razlomkom nije uspio.", next: "Vrati se na logaritme nakon potencija." },
+  { id: "ent", name: "Entropija", s: "part", x: 940, y: 140, quote: "Kod poštenog novčića je najveća", why: "Ideja, formula i minus su jasni. Još nisi izračunao nijedan primjer do kraja.", next: "Izračunaj entropiju poštenog novčića." },
+];
+const count = (k) => CONCEPTS.filter((c) => c.s === k).length;
+const percent = Math.round((count("ok") + count("part") / 2) / CONCEPTS.length * 100);
+function fill(bar) { for (const k of ["ok", "part", "no"]) bar.querySelector("." + k).style.width = count(k) / CONCEPTS.length * 100 + "%"; }
+function showDone() { $("#donePct").textContent = percent + " %"; $("#done").hidden = false; setTimeout(() => fill($("#doneBar")), 150); }
+
+const box = (c) => `<g class="${c.s}" role="button" tabindex="0" data-id="${c.id}" aria-label="${c.name}: ${STATUS[c.s]}"><rect x="${c.x}" y="${c.y}" width="180" height="80" rx="14"/><text x="${c.x + 90}" y="${c.y + 40}">${c.name}</text></g>`;
+$("#tree").innerHTML = `<defs>
+    <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#8B8984" stroke-width="1.8"/></marker>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#E0603A" stroke-width="1.8"/></marker>
+  </defs>
+  <path class="link" marker-end="url(#a1)" d="M200 180H248"/><path class="link" marker-end="url(#a1)" d="M430 180H478"/>
+  <path class="link" marker-end="url(#a1)" d="M570 90V138"/><path class="link" marker-end="url(#a1)" d="M660 180H708"/><path class="link" marker-end="url(#a1)" d="M890 180H938"/>
+  <path class="back" marker-end="url(#a2)" d="M1030 220V290H845V223"/><path class="back" marker-end="url(#a2)" d="M755 220V340H570V223"/>
+  ${CONCEPTS.map(box).join("")}`;
+$("#legend").innerHTML = Object.entries(STATUS).map(([k, v]) => `<span class="${k}">${v}: ${count(k)}</span>`).join("");
+$("#score").textContent = `Naučeno za sada: ${percent} %`;
+
+function detail(id) {
+  const c = CONCEPTS.find((c) => c.id === id), d = $("#detail");
+  d.className = "detail " + c.s;
+  d.innerHTML = `<h3>${c.name}<small>${STATUS[c.s]}</small></h3><p>Rekao si: <q>${c.quote}</q></p><p>${c.why}</p>${c.next ? `<p><b>Sljedeći korak:</b> ${c.next}</p>` : ""}`;
+  const b = el("button", "", "Ne slažem se");
+  b.onclick = () => { b.textContent = "Zabilježeno, provjerit ćemo dodatnim zadatkom"; b.disabled = true; };
+  d.append(b);
+  document.querySelectorAll("#tree g[role]").forEach((g) => g.setAttribute("aria-pressed", g.dataset.id === id));
 }
+document.querySelectorAll("#tree g[role]").forEach((g) => {
+  g.onclick = () => detail(g.dataset.id);
+  g.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); detail(g.dataset.id); } };
+});
+detail("pot");
+$("#done").onclick = () => { $("#learned").hidden = false; $("#sheetBar").querySelectorAll("i").forEach((i) => i.style.width = 0); setTimeout(() => fill($("#sheetBar")), 100); };
+$("#closeLearned").onclick = () => $("#learned").hidden = true;
 </script>
 </body>
 </html>

@@ -19,7 +19,7 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .mono { font:700 11px/1.4 var(--mono); text-transform:uppercase; letter-spacing:.08em; }
 
 #board { position:relative; height:100%; overflow:hidden; background-color:#fff;
-  background-image:radial-gradient(rgba(74,58,122,.28) 1.2px,transparent 1.6px); background-size:22px 22px; }
+  background-image:radial-gradient(rgba(74,58,122,.28) 1px,transparent 1.4px); background-size:34px 34px; }
 #draw { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; z-index:2; }
 .abs { position:absolute; }
 .menubtn { right:20px; top:14px; z-index:7; background:none; border:0; padding:4px; }
@@ -66,10 +66,20 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .detail button { margin-top:12px; padding:8px 14px; background:#D8D6D0; color:#191919; border:0; border-radius:99px; font-size:13px; }
 .note { margin-top:18px; font:400 11px/1.6 var(--mono); opacity:.7; }
 
+/* zalijepljena slika: leži ispod platna, pa je profesor može označavati */
+.pasted { left:50%; top:130px; translate:-50% 0; z-index:1; margin:0; max-width:min(440px,42%); padding:8px 8px 6px; background:#fff; border:2px solid var(--ink); box-shadow:5px 5px 0 var(--ink); rotate:.8deg; animation:rise .4s ease both; }
+.pasted img { display:block; max-width:100%; max-height:46vh; margin-inline:auto; user-select:none; -webkit-user-drag:none; }
+.pasted figcaption { margin-top:6px; color:var(--violet); }
+.pasted .rm { position:absolute; right:-12px; top:-12px; z-index:3; width:26px; height:26px; padding:0; line-height:1; background:var(--black); color:var(--cream); border:0; border-radius:50%; }
+.dropping #board, #board.dropping { outline:3px dashed var(--pink); outline-offset:-8px; }
+@media (max-width:1100px) { .pasted { top:250px; max-width:46%; } }
+@media (max-width:760px) { .pasted { top:330px; max-width:80%; } }
+
 /* alati */
-.tools { left:16px; bottom:16px; z-index:5; display:flex; align-items:center; gap:4px; padding:5px; background:var(--black); color:var(--cream); border-radius:8px; }
-.tools button { display:grid; place-items:center; width:32px; height:32px; padding:0; border:0; border-radius:5px; background:none; color:var(--cream); }
-.tools button[aria-pressed="true"] { background:var(--cream); color:var(--black); }
+.tools { left:16px; bottom:16px; z-index:5; display:flex; align-items:center; gap:4px; padding:5px; background:#F0F0EE; color:rgba(0,0,0,.4); border-radius:8px; box-shadow:0 0 0 1px rgba(0,0,0,.04),0 .5rem 1rem rgba(0,0,0,.05); }
+.tools button { display:grid; place-items:center; width:32px; height:32px; padding:0; border:0; border-radius:5px; background:none; color:inherit; transition:color .2s,background .2s; }
+.tools button:hover { color:#111; }
+.tools button[aria-pressed="true"] { background:rgba(0,0,0,.09); color:#111; }
 .tools svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 
 /* mikrofon + titl */
@@ -87,25 +97,25 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 /* skočni prozor u kutu (stil Apple Intelligence) */
 @property --a { syntax:"<angle>"; inherits:false; initial-value:0deg; }
 .pop { left:0; right:0; top:16px; margin-inline:auto; width:fit-content; z-index:6; max-width:min(330px,calc(100% - 36px)); isolation:isolate; border-radius:24px; animation:popin .45s cubic-bezier(.34,1.4,.64,1) both; }
-.pop::before, .pop::after { content:""; position:absolute; inset:-2px; z-index:-1; border-radius:26px;
+.pop::before, .pop::after { content:""; position:absolute; inset:-4px; z-index:-1; border-radius:28px;
   background:conic-gradient(from var(--a),#FF9A5C,#FF4FB8,#8B5CFF,#46C6FF,#FFD27A,#FF9A5C); animation:turn 3s linear infinite; transition:opacity .5s; }
 .pop::after { filter:blur(16px); opacity:.85; }
 .pop[data-s="say"]::before { opacity:.55; } .pop[data-s="say"]::after { opacity:.25; }
 @keyframes turn { to { --a:360deg; } }
 @keyframes popin { from { opacity:0; scale:.5; translate:0 -24px; } }
-.pop .in { position:relative; padding:10px; background:rgba(14,13,18,.95); color:var(--cream); border-radius:24px; }
+.pop .in { position:relative; padding:10px; background:#F0F0EE; color:#111; border-radius:24px; }
 .think { display:flex; align-items:center; gap:10px; padding-right:12px; }
 .think canvas { flex:none; }
 .think span { font-size:10px; animation:blink 1.8s ease-in-out infinite; }
 .answer { width:310px; max-width:100%; padding:6px 8px 4px; max-height:46vh; overflow-y:auto; }
-.answer header { display:flex; justify-content:space-between; align-items:center; color:#FFB3E4; }
-.answer header button { background:none; border:0; color:var(--cream); font-size:18px; line-height:1; }
+.answer header { display:flex; justify-content:space-between; align-items:center; color:var(--pink); }
+.answer header button { background:none; border:0; color:rgba(0,0,0,.4); font-size:18px; line-height:1; }
 .answer p { margin:8px 0 0; font-size:15px; line-height:1.35; }
-.answer .why { margin-top:10px; padding-top:9px; border-top:1px dotted rgba(251,239,224,.4); font:400 11px/1.55 var(--mono); }
+.answer .why { margin-top:10px; padding-top:9px; border-top:1px dotted rgba(0,0,0,.25); font:400 11px/1.55 var(--mono); }
 .opts { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-.opts button { padding:7px 12px; font-size:13px; color:var(--cream); background:rgba(251,239,224,.12); border:0; border-radius:99px; }
-.opts button:first-child { background:var(--cream); color:var(--black); font-weight:600; }
-.mini { left:0; right:0; top:16px; margin-inline:auto; z-index:6; width:52px; height:52px; display:grid; place-items:center; background:var(--black); border:0; border-radius:50%; }
+.opts button { padding:7px 12px; font-size:13px; color:#111; background:rgba(0,0,0,.07); border:0; border-radius:99px; }
+.opts button:first-child { background:#111; color:#fff; font-weight:600; }
+.mini { left:0; right:0; top:16px; margin-inline:auto; z-index:6; width:52px; height:52px; display:grid; place-items:center; background:#F0F0EE; border:0; border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.05),0 .5rem 1rem rgba(0,0,0,.08); }
 
 /* sjaj iz kuta dok razmišlja */
 .glow { left:0; right:0; top:-250px; margin-inline:auto; width:520px; height:360px; z-index:0; pointer-events:none; opacity:0; transition:opacity .6s; filter:blur(40px); border-radius:50%;
@@ -150,12 +160,20 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
   <div class="abs card cardA" id="cardA" hidden><div class="lines"></div></div>
   <div class="abs card cardB" id="cardB" hidden><div class="lines"></div></div>
 
+  <figure class="abs pasted" id="pasted" hidden>
+    <img id="pastedImg" alt="Slika koju je profesor zalijepio" draggable="false">
+    <figcaption class="mono">Označi na slici što je važno</figcaption>
+    <button class="rm" id="rmImg" aria-label="Ukloni sliku" title="Ukloni sliku">×</button>
+  </figure>
+
   <canvas id="draw" aria-label="Ploča za crtanje"></canvas>
 
   <div class="abs tools" role="toolbar" aria-label="Alati">
     <button data-tool="pen" aria-pressed="true" aria-label="Olovka" title="Olovka"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z M14 6l4 4"/></svg></button>
     <button data-tool="marker" aria-pressed="false" aria-label="Flomaster" title="Flomaster"><svg viewBox="0 0 24 24"><path d="M8 15l-2 5h6l1-3z M8 15l8-11 4 3-7 10z"/></svg></button>
     <button data-tool="eraser" aria-pressed="false" aria-label="Gumica" title="Gumica"><svg viewBox="0 0 24 24"><path d="M9 19l-5-5L14 4l6 6-9 9z M9 9l6 6 M11 20h9"/></svg></button>
+    <button id="addImg" aria-label="Dodaj sliku (ili zalijepi Ctrl+V)" title="Dodaj sliku (ili zalijepi Ctrl+V)"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10.5" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg></button>
+    <input type="file" id="imgFile" accept="image/*" hidden>
     <button id="undo" aria-label="Poništi" title="Poništi"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5 M4 12h10a6 6 0 0 1 6 6"/></svg></button>
     <button id="clear" aria-label="Obriši crtež" title="Obriši crtež"><svg viewBox="0 0 24 24"><path d="M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13"/></svg></button>
   </div>
@@ -266,7 +284,7 @@ class DotCube {
     const unit = size / 6;
     for (const { p, f } of out) {
       const persp = 9 / (9 - p[2]), front = Math.max(0, f);
-      ctx.globalAlpha = f > 0 ? .25 + .75 * front : .07; ctx.fillStyle = "#fff"; ctx.beginPath();
+      ctx.globalAlpha = f > 0 ? .25 + .75 * front : .07; ctx.fillStyle = "#111"; ctx.beginPath();
       ctx.arc(size / 2 + p[0] * unit * persp, size / 2 - p[1] * unit * persp, unit * (f > 0 ? .18 + .16 * front : .12) * persp, 0, Math.PI * 2);
       ctx.fill();
     }
@@ -300,12 +318,49 @@ canvas.onpointerdown = (e) => { canvas.setPointerCapture(e.pointerId); current =
 canvas.onpointermove = (e) => {
   if (current) { current.points.push(point(e)); paint(); }
 };
-canvas.onpointerup = canvas.onpointercancel = () => current = null;
+canvas.onpointerup = canvas.onpointercancel = () => { const s = current; current = null; if (s) markedOnImage(s); };
 document.querySelectorAll("[data-tool]").forEach((b) => b.onclick = () => {
   tool = b.dataset.tool; document.querySelectorAll("[data-tool]").forEach((o) => o.setAttribute("aria-pressed", o === b));
 });
 $("#undo").onclick = () => { strokes.pop(); paint(); };
 $("#clear").onclick = () => { strokes = []; paint(); };
+
+/* ───────── slika koju profesor zalijepi i označi ───────── */
+const pasted = $("#pasted"), pastedImg = $("#pastedImg");
+let imgUrl = null, imgReacted = false, reactTimer = 0, marks = 0;
+function clearImage() { clearTimeout(reactTimer); pasted.hidden = true; if (imgUrl) URL.revokeObjectURL(imgUrl); imgUrl = null; }
+async function addImage(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  clearImage(); imgReacted = false; marks = 0;
+  imgUrl = URL.createObjectURL(file); pastedImg.src = imgUrl;
+  try { await pastedImg.decode(); } catch { return clearImage(); }
+  pasted.hidden = false; pasted.style.animation = "none"; pasted.offsetWidth; pasted.style.animation = "";
+  log("Ti", "(zalijepio/la sliku)");
+  await think("gledam sliku", 1800);
+  say("Hvala na slici, profesore! Vidim je. Što na njoj trebam primijetiti? Označi mi to olovkom ili flomasterom.");
+}
+function markedOnImage(s) { // potez koji dodiruje sliku = profesor je nešto označio
+  if (pasted.hidden || s.tool === "eraser") return;
+  const r = pasted.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+  if (!s.points.some(([x, y]) => x + c.left >= r.left && x + c.left <= r.right && y + c.top >= r.top && y + c.top <= r.bottom)) return;
+  marks++; clearTimeout(reactTimer);
+  if (imgReacted) return;
+  reactTimer = setTimeout(async () => { // pričekaj da profesor završi s označavanjem
+    imgReacted = true;
+    await think("gledam što si označio", 2200);
+    say("Aha, označio si taj dio slike. Dobro, pazit ću na njega. Kako se to povezuje s entropijom? Objasni mi.");
+  }, 1600);
+}
+$("#addImg").onclick = () => $("#imgFile").click();
+$("#imgFile").onchange = (e) => { addImage(e.target.files[0]); e.target.value = ""; };
+$("#rmImg").onclick = clearImage;
+addEventListener("paste", (e) => {
+  const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+  if (item) { e.preventDefault(); addImage(item.getAsFile()); }
+});
+addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); board.classList.add("dropping"); } });
+addEventListener("dragleave", (e) => { if (!e.relatedTarget) board.classList.remove("dropping"); });
+addEventListener("drop", (e) => { board.classList.remove("dropping"); const f = e.dataTransfer?.files?.[0]; if (f?.type.startsWith("image/")) { e.preventDefault(); addImage(f); } });
 
 /* ───────── skočni prozor ───────── */
 function log(who, text) { const li = document.createElement("li"), b = document.createElement("b"); b.textContent = who; li.append(b, text); $("#history").append(li); }

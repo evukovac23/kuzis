@@ -142,6 +142,13 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .opts button:first-child { background:#111; color:#fff; font-weight:600; }
 .mini { left:0; right:0; top:16px; margin-inline:auto; z-index:6; width:52px; height:52px; display:grid; place-items:center; background:#F0F0EE; border:0; border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.05),0 .5rem 1rem rgba(0,0,0,.08); }
 
+/* gumb za osvježavanje, unutar zaglavlja AI učenika odmah desno od naslova */
+.answer header .who { display:flex; align-items:center; gap:6px; }
+.answer header .refresh { display:grid; place-items:center; width:24px; height:24px; padding:0; color:rgba(0,0,0,.4); border-radius:6px; transition:color .2s; }
+.answer header .refresh:hover { color:#111; }
+.answer header .refresh svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:rotate .5s cubic-bezier(.22,1,.36,1); }
+.answer header .refresh:hover svg { rotate:180deg; }
+
 /* sjaj iz kuta dok razmišlja */
 .glow { left:0; right:0; top:-250px; margin-inline:auto; width:520px; height:360px; z-index:0; pointer-events:none; opacity:0; transition:opacity .6s; filter:blur(40px); border-radius:50%;
   background:conic-gradient(from var(--a),#FF9A5C,#FF4FB8,#8B5CFF,#46C6FF,#FF9A5C); animation:turn 4s linear infinite; }
@@ -244,7 +251,7 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 
   <div class="abs panel" id="panel" hidden>
     <div class="mono">Prototip: odgovori su unaprijed napisani</div>
-    <label><input type="checkbox" id="voiceOn" checked> Glas AI učenika</label>
+    <label><input type="checkbox" id="voiceOn" checked> Glas AI-ja</label>
     <label><input type="checkbox" id="realMic"> Koristi pravi mikrofon</label>
     <small>Bez kvačice se govor simulira. Pravo prepoznavanje ovisi o pregledniku, a on zvuk može slati vanjskom servisu.</small>
     <div class="mono" style="margin-top:16px">Razgovor</div>
@@ -458,10 +465,20 @@ addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].inc
 addEventListener("dragleave", (e) => { if (!e.relatedTarget) board.classList.remove("dropping"); });
 addEventListener("drop", (e) => { board.classList.remove("dropping"); const f = e.dataTransfer?.files?.[0]; if (f?.type.startsWith("image/")) { e.preventDefault(); addImage(f); } });
 
+/* ───────── uloge: u učeničkom načinu AI uči od tebe, u učiteljskom (?uloga=ucitelj) AI uči tebe ───────── */
+const teacher = new URLSearchParams(location.search).get("uloga") === "ucitelj";
+const ROLE = teacher ? "AI učitelj" : "AI učenik";
+document.title = teacher ? "Kužiš? // Ploča (AI učitelj)" : document.title;
+
 /* ───────── glas AI učenika: unaprijed snimljene datoteke u audio/ (vidi audio/generiraj.sh) ───────── */
 const AUDIO = {
   "Danas me učiš entropiju. Što je to?": "01-bok",
   "Aha! A kako tu neizvjesnost izračunam? Možete mi napisati formulu?": "02-formula",
+  "Bok! Danas ću ti objasniti entropiju. To je mjera neizvjesnosti. Pogledaj poštenog novčića: ne znaš hoće li pasti glava ili pismo. Što misliš, kada je ta neizvjesnost najveća?": "12-uc-uvod",
+  "Točno! Pogledaj ovaj graf. Vrh krivulje je kod jedne polovine, a tamo je entropija najveća, jedan bit. A što se događa na rubovima, kad je p nula ili jedan?": "13-uc-graf",
+  "Odlično! Što je ishod sigurniji, entropija je manja. Sad formula: H je minus zbroj p puta log dva od p. Znaš li zašto je tu logaritam?": "14-uc-formula",
+  "Naravno. Logaritam kaže na koju potenciju moram dignuti bazu. Na primjer, log dva od osam je tri, jer je dva na treću osam. Koliko je onda log dva od jedne polovine?": "15-uc-log",
+  "Točno! Dva na minus prvu je jedna polovina. Zato je ispred formule minus: logaritam vjerojatnosti je negativan, a minus ga okrene u pozitivan. Bravo, sad znaš entropiju!": "16-uc-kraj",
   "Hmm, možete li mi to nekako pokazati? Imate li možda sliku ili graf?": "09-pokazi",
   "Aha, vidim krivulju! Što točno trebam primijetiti na njoj?": "10-krivulja",
   "Zašto je vrh baš kod jedne polovine? Što se događa na rubovima?": "11-vrh",
@@ -494,16 +511,20 @@ async function think(label, ms = 3000) {
   board.classList.add("thinking"); showPop("think", box);  await wait(ms); board.classList.remove("thinking");
 }
 function say(text, { why, options = [] } = {}) {
-  const box = el("div", "answer"), head = el("header", "mono", "AI učenik"), close = el("button", "", "×");
+  const box = el("div", "answer"), head = el("header", "mono"), who = el("span", "who"), refresh = el("button", "refresh"), close = el("button", "", "×");
+  refresh.setAttribute("aria-label", "Zamijeni uloge"); refresh.title = teacher ? "Vrati se: ti si profesor" : "Zamijeni uloge: AI postaje učitelj";
+  refresh.onclick = () => { location.href = location.pathname + (teacher ? "" : "?uloga=ucitelj"); };
+  refresh.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
+  who.append(ROLE, refresh);
   close.setAttribute("aria-label", "Smanji"); close.onclick = () => { stopVoice(); pop.hidden = true; mini.hidden = false; };
-  head.append(close); box.append(head, el("p", "", text));
+  head.append(who, close); box.append(head, el("p", "", text));
   if (why) box.append(el("div", "why", why));
   if (options.length) {
     const row = el("div", "opts");
     for (const o of options) { const b = el("button", "", o); b.onclick = () => submit(o); row.append(b); }
     box.append(row);
   }
-  showPop("say", box); log("AI učenik", text); speak(text);}
+  showPop("say", box); log(ROLE, text); speak(text);}
 mini.onclick = () => { mini.hidden = true; pop.hidden = false; };
 
 /* ───────── slušanje ───────── */
@@ -566,16 +587,16 @@ function writeStep(step) {
   step.written = true;
   if (step.action) writingDone = writingDone.then(step.action);
   if (!step.writing) return;
-  const [id, lines] = step.writing, card = $("#" + id);
-  writingDone = writingDone.then(async () => {
-    card.hidden = false;
-    for (const line of lines) {
-      const p = el("p", "writing"); card.querySelector(".lines").append(p);
-      if (reduced) p.textContent = line;
-      else for (const ch of line) { p.textContent += ch; await wait(42); }
-      p.classList.remove("writing");
-    }
-  });
+  writingDone = writingDone.then(() => typeCard(...step.writing));
+}
+async function typeCard(id, lines) { // rukopis na bilješci, slovo po slovo
+  const card = $("#" + id); card.hidden = false;
+  for (const line of lines) {
+    const p = el("p", "writing"); card.querySelector(".lines").append(p);
+    if (reduced) p.textContent = line;
+    else for (const ch of line) { p.textContent += ch; await wait(42); }
+    p.classList.remove("writing");
+  }
 }
 // AI pričeka da Luka dopiše, "zapamti" i tek onda pita
 // rukom crtan krug: dva poteza koja se iscrtavaju jedan za drugim (kao "rough notation" na benji.org)
@@ -623,38 +644,72 @@ async function ask(question, ...unclear) {
   say(question);
 }
 
-say("Danas me učiš entropiju. Što je to?");
-turn("Entropija mjeri koliko je ishod neizvjestan. Kod poštenog novčića je najveća.",
-  ["cardA", ["Entropija = mjera neizvjesnosti", "novčić 50/50 → najveća"]], async () => {
-  await ask("Aha! A kako tu neizvjesnost izračunam? Možete mi napisati formulu?", "mjera neizvjesnosti");
-  turn("Svaku vjerojatnost pomnožim s njezinim logaritmom, sve zbrojim i stavim minus.",
-    ["cardA", ["H = − Σ p · log₂ p"]], async () => {
-    // novi slučaj uporabe: profesor dodaje sliku, označava na njoj i objašnjava, a AI učenik pita
-    await ask("Hmm, možete li mi to nekako pokazati? Imate li možda sliku ili graf?");
-    turn("Imam, evo. Pogledaj ovaj graf entropije novčića.", null, async () => {
-      await ask("Aha, vidim krivulju! Što točno trebam primijetiti na njoj?");
-      turn("Pogledaj vrh krivulje. Tu je entropija najveća, jedan bit, kad su glava i pismo jednako vjerojatni.", null, async () => {
-        await ask("Zašto je vrh baš kod jedne polovine? Što se događa na rubovima?");
-        turn("Na rubovima je ishod siguran, pa nema iznenađenja i entropija je nula. Što je ishod predvidljiviji, entropija je manja.", null, async () => {
-          await ask("Aha, što je ishod sigurniji, entropija je manja. Sad mi je jasnije. A zašto je u formuli logaritam? Što on zapravo govori?", "log₂ p");
-          turn("Logaritam je obrnuto od potenciranja. Govori na koju potenciju dignem bazu.",
-            ["cardB", ["log₂ 8 = 3  jer  2³ = 8"]], async () => {
-            await ask("Super. A koliko je onda log₂ od jedne polovine?", "log₂ 8");
-            turn("Hmm, mislim jedna trećina. Nisam siguran kako ide s tim.",
-              ["cardB", ["log₂ ½ = ⅓ ?"]], async () => {
-              await ask("Ovo s polovinom mi još nije jasno, zapisao sam si. I zašto je ispred formule minus?", "⅓ ?", "−");
-              turn("Vjerojatnost je najviše jedan, pa je logaritam nula ili negativan. Minus to okrene u plus.",
-                ["cardB", ["p ≤ 1 → log p ≤ 0, zato minus"]], async () => {
-                await ask("Hvala, profesore! Pod „Naučeno” je ono što sam zapamtio.");
-                mic.disabled = true; showDone();
+function studentDemo() {
+  say("Danas me učiš entropiju. Što je to?");
+  turn("Entropija mjeri koliko je ishod neizvjestan. Kod poštenog novčića je najveća.",
+    ["cardA", ["Entropija = mjera neizvjesnosti", "novčić 50/50 → najveća"]], async () => {
+    await ask("Aha! A kako tu neizvjesnost izračunam? Možete mi napisati formulu?", "mjera neizvjesnosti");
+    turn("Svaku vjerojatnost pomnožim s njezinim logaritmom, sve zbrojim i stavim minus.",
+      ["cardA", ["H = − Σ p · log₂ p"]], async () => {
+      // novi slučaj uporabe: profesor dodaje sliku, označava na njoj i objašnjava, a AI učenik pita
+      await ask("Hmm, možete li mi to nekako pokazati? Imate li možda sliku ili graf?");
+      turn("Imam, evo. Pogledaj ovaj graf entropije novčića.", null, async () => {
+        await ask("Aha, vidim krivulju! Što točno trebam primijetiti na njoj?");
+        turn("Pogledaj vrh krivulje. Tu je entropija najveća, jedan bit, kad su glava i pismo jednako vjerojatni.", null, async () => {
+          await ask("Zašto je vrh baš kod jedne polovine? Što se događa na rubovima?");
+          turn("Na rubovima je ishod siguran, pa nema iznenađenja i entropija je nula. Što je ishod predvidljiviji, entropija je manja.", null, async () => {
+            await ask("Aha, što je ishod sigurniji, entropija je manja. Sad mi je jasnije. A zašto je u formuli logaritam? Što on zapravo govori?", "log₂ p");
+            turn("Logaritam je obrnuto od potenciranja. Govori na koju potenciju dignem bazu.",
+              ["cardB", ["log₂ 8 = 3  jer  2³ = 8"]], async () => {
+              await ask("Super. A koliko je onda log₂ od jedne polovine?", "log₂ 8");
+              turn("Hmm, mislim jedna trećina. Nisam siguran kako ide s tim.",
+                ["cardB", ["log₂ ½ = ⅓ ?"]], async () => {
+                await ask("Ovo s polovinom mi još nije jasno, zapisao sam si. I zašto je ispred formule minus?", "⅓ ?", "−");
+                turn("Vjerojatnost je najviše jedan, pa je logaritam nula ili negativan. Minus to okrene u plus.",
+                  ["cardB", ["p ≤ 1 → log p ≤ 0, zato minus"]], async () => {
+                  await ask("Hvala, profesore! Pod „Naučeno” je ono što sam zapamtio.");
+                  mic.disabled = true; showDone();
+                });
               });
             });
-          });
-          }, () => annotate("rubovi krivulje", [.14, .78, .06, .08], [.91, .78, .06, .08]));
-        }, () => annotate("vrh krivulje", [.525, .2, .1, .08]));
-      }, showDemoImage);
+            }, () => annotate("rubovi krivulje", [.14, .78, .06, .08], [.91, .78, .06, .08]));
+          }, () => annotate("vrh krivulje", [.525, .2, .1, .08]));
+        }, showDemoImage);
+    });
   });
-});
+}
+
+// ── AI učitelj: AI objašnjava i piše na ploču, ti (učenik) odgovaraš klikom na „Govori” ──
+async function teach(text, { write, act } = {}) {
+  await think("razmišljam", 1600);
+  say(text);
+  await Promise.all([act?.(), write && typeCard(...write)]); // dok AI govori, piše i označava na ploči
+}
+function teacherDemo() {
+  (async () => {
+    await teach("Bok! Danas ću ti objasniti entropiju. To je mjera neizvjesnosti. Pogledaj poštenog novčića: ne znaš hoće li pasti glava ili pismo. Što misliš, kada je ta neizvjesnost najveća?",
+      { write: ["cardA", ["Entropija = mjera neizvjesnosti"]] });
+    turn("Valjda kad su glava i pismo jednako vjerojatni, pola-pola.", null, async () => {
+      await teach("Točno! Pogledaj ovaj graf. Vrh krivulje je kod jedne polovine, a tamo je entropija najveća, jedan bit. A što se događa na rubovima, kad je p nula ili jedan?",
+        { act: async () => { await showDemoImage(); await annotate("vrh krivulje", [.525, .2, .1, .08]); } });
+      turn("Tamo je ishod siguran, pa je entropija nula?", null, async () => {
+        await teach("Odlično! Što je ishod sigurniji, entropija je manja. Sad formula: H je minus zbroj p puta log dva od p. Znaš li zašto je tu logaritam?",
+          { write: ["cardA", ["novčić 50/50 → najveća", "H = − Σ p · log₂ p"]], act: () => annotate("rubovi krivulje", [.14, .78, .06, .08], [.91, .78, .06, .08]) });
+        turn("Ne znam baš. Možeš mi to objasniti?", null, async () => {
+          await teach("Naravno. Logaritam kaže na koju potenciju moram dignuti bazu. Na primjer, log dva od osam je tri, jer je dva na treću osam. Koliko je onda log dva od jedne polovine?",
+            { write: ["cardB", ["log₂ 8 = 3  jer  2³ = 8"]] });
+          turn("Minus jedan?", null, async () => {
+            await teach("Točno! Dva na minus prvu je jedna polovina. Zato je ispred formule minus: logaritam vjerojatnosti je negativan, a minus ga okrene u pozitivan. Bravo, sad znaš entropiju!",
+              { write: ["cardB", ["log₂ ½ = −1", "zato ispred formule stoji minus"]] });
+            mic.disabled = true;
+          });
+        });
+      });
+    });
+  })();
+}
+
+teacher ? teacherDemo() : studentDemo();
 
 /* ───────── Naučeno: gradivo rastavljeno na pojmove ───────── */
 const STATUS = { ok: "dobro objašnjeno", part: "djelomično", no: "još nije" };

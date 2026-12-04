@@ -16,5 +16,10 @@ done <<'LINES'
 09-pokazi|Hmm, možete li mi to nekako pokazati? Imate li možda sliku ili graf?
 10-krivulja|Aha, vidim krivulju! Što točno trebam primijetiti na njoj?
 11-vrh|Zašto je vrh baš kod jedne polovine? Što se događa na rubovima?
+12-uc-uvod|Bok! Danas ću ti objasniti entropiju. To je mjera neizvjesnosti. Pogledaj poštenog novčića: ne znaš hoće li pasti glava ili pismo. Što misliš, kada je ta neizvjesnost najveća?
+13-uc-graf|Točno! Pogledaj ovaj graf. Vrh krivulje je kod jedne polovine, a tamo je entropija najveća, jedan bit. A što se događa na rubovima, kad je p nula ili jedan?
+14-uc-formula|Odlično! Što je ishod sigurniji, entropija je manja. Sad formula: H je minus zbroj p puta log dva od p. Znaš li zašto je tu logaritam?
+15-uc-log|Naravno. Logaritam kaže na koju potenciju moram dignuti bazu. Na primjer, log dva od osam je tri, jer je dva na treću osam. Koliko je onda log dva od jedne polovine?
+16-uc-kraj|Točno! Dva na minus prvu je jedna polovina. Zato je ispred formule minus: logaritam vjerojatnosti je negativan, a minus ga okrene u pozitivan. Bravo, sad znaš entropiju!
 LINES
 

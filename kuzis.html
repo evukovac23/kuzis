@@ -141,8 +141,7 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 @keyframes turn { to { --a:360deg; } }
 @keyframes popin { from { opacity:0; scale:.5; translate:0 -24px; } }
 .pop { box-shadow:0 18px 44px rgba(20,8,40,.28); }
-.pop { background:#050506; }
-.pop .in { position:relative; z-index:1; overflow:hidden; padding:10px; background:transparent; color:#F4F0EA; border-radius:24px; }
+.pop .in { position:relative; overflow:hidden; padding:10px; background:#050506; color:#F4F0EA; border-radius:24px; }
 /* gradijent koji teče: središta triju mrlja (narančasta, magenta, ljubičasta) kreću se neovisno, svaka svojim ritmom */
 @property --g1x { syntax:"<percentage>"; inherits:false; initial-value:10%; }  @property --g1y { syntax:"<percentage>"; inherits:false; initial-value:100%; }
 @property --g2x { syntax:"<percentage>"; inherits:false; initial-value:92%; }  @property --g2y { syntax:"<percentage>"; inherits:false; initial-value:100%; }
@@ -150,10 +149,11 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 @keyframes g1x { 0%,100% { --g1x:6%; } 50% { --g1x:72%; } }   @keyframes g1y { 0%,100% { --g1y:108%; } 50% { --g1y:84%; } }
 @keyframes g2x { 0%,100% { --g2x:96%; } 50% { --g2x:30%; } }  @keyframes g2y { 0%,100% { --g2y:106%; } 50% { --g2y:82%; } }
 @keyframes g3x { 0%,100% { --g3x:15%; } 50% { --g3x:92%; } }  @keyframes g3y { 0%,100% { --g3y:104%; } 50% { --g3y:86%; } }
-.px { position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; image-rendering:pixelated; border-radius:inherit;
-  -webkit-mask:linear-gradient(90deg,#000 calc(100% - 1px),transparent 0) 0 0/var(--cw,6px) var(--ch,6px),linear-gradient(#000 calc(100% - 1px),transparent 0) 0 0/var(--cw,6px) var(--ch,6px); -webkit-mask-composite:source-in;
-  mask:linear-gradient(90deg,#000 calc(100% - 1px),transparent 0) 0 0/var(--cw,6px) var(--ch,6px),linear-gradient(#000 calc(100% - 1px),transparent 0) 0 0/var(--cw,6px) var(--ch,6px); mask-composite:intersect; }
-
+.pop .in::before { --spd:.55; content:""; position:absolute; inset:-12%; z-index:0; pointer-events:none; filter:blur(14px); opacity:.95;
+  background:radial-gradient(60% 42% at var(--g1x) var(--g1y),#F4A02E 0%,rgba(244,160,46,0) 75%),radial-gradient(58% 46% at var(--g2x) var(--g2y),#C21CA6 0%,rgba(194,28,166,0) 76%),radial-gradient(50% 36% at var(--g3x) var(--g3y),#6B2BD9 0%,rgba(107,43,217,0) 74%);
+  animation:g1x calc(18s*var(--spd)) ease-in-out infinite, g1y calc(14s*var(--spd)) ease-in-out infinite, g2x calc(22s*var(--spd)) ease-in-out infinite, g2y calc(16s*var(--spd)) ease-in-out infinite, g3x calc(17s*var(--spd)) ease-in-out infinite, g3y calc(24s*var(--spd)) ease-in-out infinite; transition:opacity .5s; }
+.pop[data-s="think"] .in::before { --spd:.4; }
+.pop .in > * { position:relative; z-index:1; }
 .think { display:flex; align-items:center; gap:10px; padding-right:12px; }
 .think canvas { flex:none; }
 .think span { font-size:10px; animation:blink 1.8s ease-in-out infinite; }
@@ -166,7 +166,7 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .opts { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
 .opts button { padding:7px 12px; font-size:13px; color:#fff; background:rgba(255,255,255,.16); border:0; border-radius:99px; backdrop-filter:blur(6px); }
 .opts button:hover { background:rgba(255,255,255,.26); }
-.mini { left:0; right:0; top:16px; margin-inline:auto; z-index:6; width:52px; height:52px; display:grid; place-items:center; background:#050506; overflow:hidden; border:0; border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.05),0 .5rem 1rem rgba(0,0,0,.08); }
+.mini { left:0; right:0; top:16px; margin-inline:auto; z-index:6; width:52px; height:52px; display:grid; place-items:center; background:radial-gradient(80% 80% at var(--g1x) var(--g1y),#F4A02E,rgba(244,160,46,0) 70%),radial-gradient(80% 80% at var(--g2x) var(--g2y),#C21CA6,rgba(194,28,166,0) 72%),#050506; animation:g1x 7s ease-in-out infinite,g1y 5.5s ease-in-out infinite,g2x 8s ease-in-out infinite,g2y 6s ease-in-out infinite; overflow:hidden; border:0; border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.05),0 .5rem 1rem rgba(0,0,0,.08); }
 
 /* gumb za osvježavanje, unutar zaglavlja AI učenika odmah desno od naslova */
 .answer header .who { display:flex; align-items:center; gap:6px; }
@@ -267,8 +267,8 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
     </div>
   </div>
 
-  <div class="abs pop" id="pop" aria-live="polite" hidden><canvas class="px" id="popPx"></canvas><div class="in" id="popIn"></div></div>
-  <button class="abs mini" id="mini" aria-label="Prikaži zadnji odgovor" hidden><canvas class="px" id="miniPx"></canvas></button>
+  <div class="abs pop" id="pop" aria-live="polite" hidden><div class="in" id="popIn"></div></div>
+  <button class="abs mini" id="mini" aria-label="Prikaži zadnji odgovor" hidden></button>
 
   <button class="abs done" id="done" hidden>
     <span class="mono"><b>Naučeno</b><b id="donePct"></b></span>
@@ -642,34 +642,6 @@ function speak(text) {
   voice.play().catch(() => { pendingVoice = f; }); // preglednik blokira zvuk prije prvog klika: pusti ga čim korisnik nešto pritisne
 }
 for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { if (pendingVoice) { const f = pendingVoice; pendingVoice = null; voice.src = `audio/${f}.m4a`; voice.play().catch(() => {}); } }, { capture: true });
-
-
-/* ───────── pikselasti (voxel) gradijent ───────── */
-const BLOBS = [ { c:[244,160,46], fx:.23, fy:.31, p:0, rx:.55, ry:.55 }, { c:[194,28,166], fx:.17, fy:.27, p:2.1, rx:.55, ry:.6 }, { c:[107,43,217], fx:.2, fy:.22, p:4.2, rx:.45, ry:.5 } ];
-function pixelGradient(canvas, host, cell, speed = 1, fps = 14) {
-  const ctx = canvas.getContext("2d"); let last = 0, W = 0, H = 0, img;
-  function frame(now) {
-    requestAnimationFrame(frame);
-    if (host.hidden || now - last < 1000 / fps) return; last = now;
-    const w = host.offsetWidth, h = host.offsetHeight; if (!w || !h) return;
-    const cols = Math.max(2, Math.round(w / cell)), rows = Math.max(2, Math.round(h / cell));
-    if (cols !== W || rows !== H) { W = cols; H = rows; canvas.width = W; canvas.height = H; img = ctx.createImageData(W, H); canvas.style.setProperty("--cw", w / W + "px"); canvas.style.setProperty("--ch", h / H + "px"); }
-    const t = now / 1000 * speed, d = img.data, pos = BLOBS.map(b => [.5 + .5 * Math.sin(t * b.fx * 2 + b.p), 1 - .14 * (.5 + .5 * Math.sin(t * b.fy * 2 + b.p + 1))]);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      let r = 5, g = 5, bl = 6;
-      BLOBS.forEach((b, k) => {
-        const dx = ((x + .5) / W - pos[k][0]) / b.rx, dy = ((y + .5) / H - pos[k][1]) / b.ry * (H / W > .6 ? 1 : 1);
-        const i = Math.max(0, 1 - Math.hypot(dx, dy)), q = Math.round(i * 4) / 4;   // 5 razina = „voxel“ nijanse
-        r += b.c[0] * q; g += b.c[1] * q; bl += b.c[2] * q;
-      });
-      const o = (y * W + x) * 4; d[o] = Math.min(255, r); d[o + 1] = Math.min(255, g); d[o + 2] = Math.min(255, bl); d[o + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0);
-  }
-  requestAnimationFrame(frame);
-}
-pixelGradient($("#popPx"), pop, 5, 1.4);
-pixelGradient($("#miniPx"), mini, 4, 1.4);
 
 /* ───────── skočni prozor ───────── */
 function log(who, text) { const li = document.createElement("li"), b = document.createElement("b"); b.textContent = who; li.append(b, text); $("#history").append(li); }

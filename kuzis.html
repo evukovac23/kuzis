@@ -131,30 +131,40 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 /* skočni prozor u kutu (stil Apple Intelligence) */
 @property --a { syntax:"<angle>"; inherits:false; initial-value:0deg; }
 .pop { left:0; right:0; top:16px; margin-inline:auto; width:fit-content; z-index:6; max-width:min(330px,calc(100% - 36px)); isolation:isolate; border-radius:24px; animation:popin .45s cubic-bezier(.34,1.4,.64,1) both; }
-.pop::before, .pop::after { content:""; position:absolute; inset:-4px; z-index:-1; border-radius:28px;
-  background:conic-gradient(from var(--a),#FF9A5C,#FF4FB8,#8B5CFF,#46C6FF,#FFD27A,#FF9A5C); animation:turn 3s linear infinite; transition:opacity .5s; }
-.pop::after { filter:blur(16px); opacity:.85; }
-.pop[data-s="say"]::before { opacity:.55; } .pop[data-s="say"]::after { opacity:.25; }
 @keyframes turn { to { --a:360deg; } }
 @keyframes popin { from { opacity:0; scale:.5; translate:0 -24px; } }
-.pop .in { position:relative; padding:10px; background:#F0F0EE; color:#111; border-radius:24px; }
+.pop { box-shadow:0 18px 44px rgba(20,8,40,.28); }
+.pop .in { position:relative; overflow:hidden; padding:10px; background:#050506; color:#F4F0EA; border-radius:24px; }
+/* gradijent koji teče: središta triju mrlja (narančasta, magenta, ljubičasta) kreću se neovisno, svaka svojim ritmom */
+@property --g1x { syntax:"<percentage>"; inherits:false; initial-value:10%; }  @property --g1y { syntax:"<percentage>"; inherits:false; initial-value:100%; }
+@property --g2x { syntax:"<percentage>"; inherits:false; initial-value:92%; }  @property --g2y { syntax:"<percentage>"; inherits:false; initial-value:100%; }
+@property --g3x { syntax:"<percentage>"; inherits:false; initial-value:56%; }  @property --g3y { syntax:"<percentage>"; inherits:false; initial-value:96%; }
+@keyframes g1x { 0%,100% { --g1x:6%; } 50% { --g1x:72%; } }   @keyframes g1y { 0%,100% { --g1y:108%; } 50% { --g1y:84%; } }
+@keyframes g2x { 0%,100% { --g2x:96%; } 50% { --g2x:30%; } }  @keyframes g2y { 0%,100% { --g2y:106%; } 50% { --g2y:82%; } }
+@keyframes g3x { 0%,100% { --g3x:15%; } 50% { --g3x:92%; } }  @keyframes g3y { 0%,100% { --g3y:104%; } 50% { --g3y:86%; } }
+.pop .in::before { --spd:.55; content:""; position:absolute; inset:-12%; z-index:0; pointer-events:none; filter:blur(14px); opacity:.95;
+  background:radial-gradient(60% 42% at var(--g1x) var(--g1y),#F4A02E 0%,rgba(244,160,46,0) 75%),radial-gradient(58% 46% at var(--g2x) var(--g2y),#C21CA6 0%,rgba(194,28,166,0) 76%),radial-gradient(50% 36% at var(--g3x) var(--g3y),#6B2BD9 0%,rgba(107,43,217,0) 74%);
+  animation:g1x calc(18s*var(--spd)) ease-in-out infinite, g1y calc(14s*var(--spd)) ease-in-out infinite, g2x calc(22s*var(--spd)) ease-in-out infinite, g2y calc(16s*var(--spd)) ease-in-out infinite, g3x calc(17s*var(--spd)) ease-in-out infinite, g3y calc(24s*var(--spd)) ease-in-out infinite; transition:opacity .5s; }
+.pop[data-s="think"] .in::before { --spd:.4; }
+.pop .in > * { position:relative; z-index:1; }
 .think { display:flex; align-items:center; gap:10px; padding-right:12px; }
 .think canvas { flex:none; }
 .think span { font-size:10px; animation:blink 1.8s ease-in-out infinite; }
 .answer { width:310px; max-width:100%; padding:6px 8px 4px; max-height:46vh; overflow-y:auto; }
-.answer header { display:flex; justify-content:space-between; align-items:center; color:var(--pink); }
-.answer header button { background:none; border:0; color:rgba(0,0,0,.4); font-size:18px; line-height:1; }
+.answer header { display:flex; justify-content:space-between; align-items:center; color:#FFB3E4; }
+.answer header button { background:none; border:0; color:rgba(255,255,255,.6); font-size:18px; line-height:1; }
 .answer p { margin:8px 0 0; font-size:15px; line-height:1.35; }
-.answer .why { margin-top:10px; padding-top:9px; border-top:1px dotted rgba(0,0,0,.25); font:400 11px/1.55 var(--mono); }
+.answer > p:first-child { margin-top:0; } /* bez zaglavlja (izbor uloge) nema razmaka iznad teksta */
+.answer .why { margin-top:10px; padding-top:9px; border-top:1px dotted rgba(255,255,255,.3); font:400 11px/1.55 var(--mono); }
 .opts { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-.opts button { padding:7px 12px; font-size:13px; color:#111; background:rgba(0,0,0,.07); border:0; border-radius:99px; }
-.opts button:first-child { background:#111; color:#fff; font-weight:600; }
-.mini { left:0; right:0; top:16px; margin-inline:auto; z-index:6; width:52px; height:52px; display:grid; place-items:center; background:#F0F0EE; border:0; border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.05),0 .5rem 1rem rgba(0,0,0,.08); }
+.opts button { padding:7px 12px; font-size:13px; color:#fff; background:rgba(255,255,255,.16); border:0; border-radius:99px; backdrop-filter:blur(6px); }
+.opts button:hover { background:rgba(255,255,255,.26); }
+.mini { left:0; right:0; top:16px; margin-inline:auto; z-index:6; width:52px; height:52px; display:grid; place-items:center; background:radial-gradient(80% 80% at var(--g1x) var(--g1y),#F4A02E,rgba(244,160,46,0) 70%),radial-gradient(80% 80% at var(--g2x) var(--g2y),#C21CA6,rgba(194,28,166,0) 72%),#050506; animation:g1x 7s ease-in-out infinite,g1y 5.5s ease-in-out infinite,g2x 8s ease-in-out infinite,g2y 6s ease-in-out infinite; overflow:hidden; border:0; border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.05),0 .5rem 1rem rgba(0,0,0,.08); }
 
 /* gumb za osvježavanje, unutar zaglavlja AI učenika odmah desno od naslova */
 .answer header .who { display:flex; align-items:center; gap:6px; }
-.answer header .refresh { display:grid; place-items:center; width:24px; height:24px; padding:0; color:rgba(0,0,0,.4); border-radius:6px; transition:color .2s; }
-.answer header .refresh:hover { color:#111; }
+.answer header .refresh { display:grid; place-items:center; width:24px; height:24px; padding:0; color:rgba(255,255,255,.6); border-radius:6px; transition:color .2s; }
+.answer header .refresh:hover { color:#fff; }
 .answer header .refresh svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:rotate .5s cubic-bezier(.22,1,.36,1); }
 .answer header .refresh:hover svg { rotate:180deg; }
 
@@ -336,7 +346,7 @@ class DotCube {
     const unit = size / 6;
     for (const { p, f } of out) {
       const persp = 9 / (9 - p[2]), front = Math.max(0, f);
-      ctx.globalAlpha = f > 0 ? .25 + .75 * front : .07; ctx.fillStyle = "#111"; ctx.beginPath();
+      ctx.globalAlpha = f > 0 ? .25 + .75 * front : .07; ctx.fillStyle = "#fff"; ctx.beginPath();
       ctx.arc(size / 2 + p[0] * unit * persp, size / 2 - p[1] * unit * persp, unit * (f > 0 ? .18 + .16 * front : .12) * persp, 0, Math.PI * 2);
       ctx.fill();
     }
@@ -488,9 +498,8 @@ addEventListener("dragleave", (e) => { if (!e.relatedTarget) board.classList.rem
 addEventListener("drop", (e) => { board.classList.remove("dropping"); const f = e.dataTransfer?.files?.[0]; if (f?.type.startsWith("image/")) { e.preventDefault(); addImage(f); } });
 
 /* ───────── uloge: u učeničkom načinu AI uči od tebe, u učiteljskom (?uloga=ucitelj) AI uči tebe ───────── */
-const teacher = new URLSearchParams(location.search).get("uloga") === "ucitelj";
-const ROLE = teacher ? "AI učitelj" : "AI učenik";
-document.title = teacher ? "Kužiš? // Ploča (AI učitelj)" : document.title;
+let teacher = new URLSearchParams(location.search).get("uloga") === "ucitelj";
+let ROLE = teacher ? "AI učitelj" : "AI učenik";
 
 /* ───────── glas AI učenika: unaprijed snimljene datoteke u audio/ (vidi audio/generiraj.sh) ───────── */
 const AUDIO = {
@@ -534,8 +543,8 @@ async function think(label, ms = 3000) {
 }
 function say(text, { why, options = [] } = {}) {
   const box = el("div", "answer"), head = el("header", "mono"), who = el("span", "who"), refresh = el("button", "refresh"), close = el("button", "", "×");
-  refresh.setAttribute("aria-label", "Zamijeni uloge"); refresh.title = teacher ? "Vrati se: ti si profesor" : "Zamijeni uloge: AI postaje učitelj";
-  refresh.onclick = () => { location.href = location.pathname + (teacher ? "" : "?uloga=ucitelj"); };
+  refresh.setAttribute("aria-label", "Ispočetka i ponovno odaberi ulogu"); refresh.title = "Ispočetka: ponovno odaberi ulogu";
+  refresh.onclick = () => { location.href = location.pathname; };
   refresh.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
   who.append(ROLE, refresh);
   close.setAttribute("aria-label", "Smanji"); close.onclick = () => { stopVoice(); pop.hidden = true; mini.hidden = false; };
@@ -565,7 +574,7 @@ function submit(text) {
 }
 function showCaption(text) { caption.textContent = text; caption.hidden = !text; }
 async function listen() {
-  if (!expect) return;
+  if (!expect) { if (awaitingRole) { mini.hidden = true; pop.hidden = false; } return; } // prije odabira uloge „Govori” otvara izbor
   if (listening) { // drugi klik: pošalji ono što je dosad čuto
     const heard = caption.hidden ? "" : caption.textContent;
     session++; recognition?.abort(); recognition = null; setListening(false);
@@ -730,7 +739,27 @@ function teacherDemo() {
   })();
 }
 
-teacher ? teacherDemo() : studentDemo();
+// ── početak: ikona AI-ja na praznoj ploči; klik nudi izbor uloge ──
+let awaitingRole = false;
+function startMode(asTeacher) {
+  awaitingRole = false;
+  teacher = asTeacher; ROLE = teacher ? "AI učitelj" : "AI učenik";
+  document.title = teacher ? "Kužiš? // Ploča (AI učitelj)" : "Kužiš? // Ploča (AI učenik)";
+  mini.setAttribute("aria-label", "Prikaži zadnji odgovor"); pop.hidden = mini.hidden = true;
+  teacher ? teacherDemo() : studentDemo();
+}
+function chooseRole() {
+  const box = el("div", "answer"), row = el("div", "opts");
+  for (const [label, asTeacher] of [["AI učenik (ti učiš)", false], ["AI učitelj (AI uči tebe)", true]]) {
+    const b = el("button", "", label); b.onclick = () => startMode(asTeacher); row.append(b);
+  }
+  box.append(el("p", "", "Tko danas uči? Odaberi ulogu."), row);
+  popIn.replaceChildren(box); pop.dataset.s = "say";
+  awaitingRole = true; pop.hidden = true; mini.hidden = false;
+  mini.setAttribute("aria-label", "Odaberi ulogu: AI učenik ili AI učitelj");
+}
+if (new URLSearchParams(location.search).has("uloga")) startMode(teacher); // izravni link zaobilazi izbor
+else chooseRole();
 
 /* ───────── Naučeno: gradivo rastavljeno na pojmove ───────── */
 const STATUS = { ok: "dobro objašnjeno", part: "djelomično", no: "još nije" };

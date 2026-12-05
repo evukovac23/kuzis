@@ -22,6 +22,7 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
   background-image:radial-gradient(rgba(74,58,122,.28) 1px,transparent 1.4px); background-size:34px 34px; }
 #draw { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; z-index:2; }
 .abs { position:absolute; }
+.textin { position:absolute; z-index:4; height:34px; margin:0; padding:0; min-width:120px; border:0; border-bottom:1.5px dashed var(--pink); background:transparent; color:#14101F; font:700 28px/34px var(--hand); outline:none; }
 
 .card { left:6%; top:150px; width:min(480px,calc(50% - 190px)); pointer-events:none; z-index:1; }
 .card p { margin:0 0 14px; font:700 clamp(24px,2.5vw,38px)/1.35 var(--hand); color:var(--ink); -webkit-text-stroke:.6px currentColor; }
@@ -117,22 +118,23 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .sources footer { padding:10px 16px 14px; font:400 10px/1.55 var(--mono); color:rgba(0,0,0,.5); border-top:1px solid rgba(0,0,0,.07); }
 
 /* alati */
-.tools { left:16px; bottom:16px; z-index:5; display:flex; align-items:center; gap:4px; padding:5px; background:#F0F0EE; color:rgba(0,0,0,.4); border-radius:8px; box-shadow:0 0 0 1px rgba(0,0,0,.04),0 .5rem 1rem rgba(0,0,0,.05); }
-.tools button { display:grid; place-items:center; width:32px; height:32px; padding:0; border:0; border-radius:5px; background:none; color:inherit; transition:color .2s,background .2s; }
-.tools button:hover { color:#111; }
-.tools button[aria-pressed="true"] { background:rgba(0,0,0,.09); color:#111; }
-.tools svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.bottombar { left:0; right:0; bottom:16px; margin-inline:auto; width:fit-content; z-index:5; display:flex; align-items:center; gap:14px; }
+.bottombar > .abs { position:static; }
+.tools, .voice { display:flex; align-items:center; gap:8px; padding:7px 10px; background:var(--black); color:#fff; border-radius:99px; box-shadow:0 .5rem 1.4rem rgba(20,8,40,.28); }
+.tools button, .voice button { --c:#FF9A5C; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--c); transition:background .2s,box-shadow .2s,scale .2s; }
+.tools button:nth-of-type(1) { --c:#FF9A5C; } .tools button:nth-of-type(2) { --c:#FF4FB8; } .tools button:nth-of-type(3) { --c:#8B5CFF; }
+.tools button:nth-of-type(4) { --c:#46C6FF; } .tools button:nth-of-type(5) { --c:#FF9A5C; } .tools button:nth-of-type(6) { --c:#FF4FB8; } .tools button:nth-of-type(7) { --c:#8B5CFF; }
+.voice button:nth-of-type(1) { --c:#8B5CFF; } .voice button:nth-of-type(2) { --c:#46C6FF; }
+.tools button:hover, .voice button:hover { scale:1.12; filter:drop-shadow(0 0 5px var(--c)); }
+.tools button[aria-pressed="true"] { background:color-mix(in srgb,var(--c) 22%,transparent); }
+.tools button:disabled, .voice button:disabled { opacity:.4; cursor:default; scale:1; filter:none; }
+.tools svg, .voice svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.listening .voice .mic { background:color-mix(in srgb,var(--pink) 45%,transparent); animation:blink .9s infinite; }
 
 /* mikrofon + titl */
-.dock { left:50%; bottom:44px; translate:-50% 0; z-index:5; display:grid; justify-items:center; gap:10px; width:min(520px,60%); pointer-events:none; }
+.dock { left:50%; bottom:74px; translate:-50% 0; z-index:5; display:grid; justify-items:center; gap:10px; width:min(520px,60%); pointer-events:none; }
 .dock > * { pointer-events:auto; }
 .caption { max-width:100%; padding:8px 14px; background:rgba(11,11,12,.86); color:var(--cream); border-radius:8px; font-size:15px; line-height:1.35; text-align:center; }
-.row { display:flex; align-items:center; gap:8px; }
-.mic { display:flex; align-items:center; gap:9px; min-height:46px; padding:0 20px; background:var(--black); color:var(--cream); border:0; border-radius:99px; }
-.mic::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--cream); }
-.listening .mic::before { background:var(--pink); animation:blink .9s infinite; }
-.mic:disabled { opacity:.45; cursor:default; }
-.kbd { height:46px; padding:0 14px; background:transparent; border:1.5px solid var(--ink); border-radius:99px; }
 #typed input { width:min(420px,70vw); padding:11px 16px; font:inherit; background:var(--paper); border:2px solid var(--ink); border-radius:99px; }
 
 /* skočni prozor u kutu (stil Apple Intelligence) */
@@ -191,7 +193,7 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
   .circled path { stroke-width:2.2; }
   .cardA { left:12px; } .cardB { right:12px; }
   .done { right:10px; bottom:118px; width:200px; }
-  .tools { left:0; right:0; bottom:8px; width:fit-content; margin-inline:auto; }
+  .bottombar { bottom:8px; gap:8px; }
   .dock { bottom:62px; width:calc(100% - 24px); }
   .pop, .mini { top:58px; }
   .card { top:240px; }
@@ -249,23 +251,26 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
     <button class="rm" id="rmImg" aria-label="Ukloni sliku" title="Ukloni sliku">×</button>    <button class="rs" id="imgSize" aria-label="Promijeni veličinu slike" title="Povuci za promjenu veličine"></button>
   </div>
 
+  <div class="abs bottombar">
   <div class="abs tools" role="toolbar" aria-label="Alati">
     <button data-tool="pen" aria-pressed="true" aria-label="Olovka" title="Olovka"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z M14 6l4 4"/></svg></button>
     <button data-tool="marker" aria-pressed="false" aria-label="Flomaster" title="Flomaster"><svg viewBox="0 0 24 24"><path d="M8 15l-2 5h6l1-3z M8 15l8-11 4 3-7 10z"/></svg></button>
     <button data-tool="eraser" aria-pressed="false" aria-label="Gumica" title="Gumica"><svg viewBox="0 0 24 24"><path d="M9 19l-5-5L14 4l6 6-9 9z M9 9l6 6 M11 20h9"/></svg></button>
+    <button data-tool="text" aria-pressed="false" aria-label="Tekst (T)" title="Tekst (T)"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2 M12 4v16 M9 20h6"/></svg></button>
     <button id="addImg" aria-label="Dodaj sliku (ili zalijepi Ctrl+V)" title="Dodaj sliku (ili zalijepi Ctrl+V)"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10.5" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg></button>
     <input type="file" id="imgFile" accept="image/*" hidden>
     <button id="undo" aria-label="Poništi" title="Poništi"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5 M4 12h10a6 6 0 0 1 6 6"/></svg></button>
     <button id="clear" aria-label="Obriši crtež" title="Obriši crtež"><svg viewBox="0 0 24 24"><path d="M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13"/></svg></button>
   </div>
+  <div class="abs voice">
+    <button class="mic" id="mic" aria-label="Govori" title="Govori"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21 M8.5 21h7"/></svg></button>
+    <button class="kbd" id="kbd" aria-expanded="false" aria-label="Tipkaj" title="Tipkaj"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01 M11 10h.01 M15 10h.01 M7 14h10"/></svg></button>
+  </div>
+  </div>
 
   <div class="abs dock">
     <div class="caption" id="caption" aria-live="polite" hidden></div>
     <form id="typed" hidden><input id="input" autocomplete="off" aria-label="Upiši objašnjenje ili pitanje" placeholder="Objasni ili pitaj pa Enter"></form>
-    <div class="row">
-      <button class="mic mono" id="mic">Govori</button>
-      <button class="kbd mono" id="kbd" aria-expanded="false">Tipkaj</button>
-    </div>
   </div>
 
   <div class="abs pop" id="pop" aria-live="polite" hidden><div class="in" id="popIn"></div></div>
@@ -374,6 +379,7 @@ let tool = "pen", strokes = [], current = null;
 function paint() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   for (const s of strokes) {
+    if (s.tool === "text") { ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#14101F"; ctx.font = "700 28px Caveat, cursive"; ctx.textBaseline = "middle"; ctx.fillText(s.text, s.points[0][0], s.points[0][1]); continue; }
     ctx.globalCompositeOperation = s.tool === "eraser" ? "destination-out" : "source-over";
     ctx.strokeStyle = s.color || (s.tool === "marker" ? "rgba(209,35,154,.4)" : "#14101F");
     ctx.lineWidth = s.width || (s.tool === "eraser" ? 28 : s.tool === "marker" ? 15 : 4);
@@ -390,21 +396,38 @@ const point = (e) => { const r = canvas.getBoundingClientRect(); return [e.clien
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId);
   if (imageGrab(e)) return; // odabrana slika: povlačenje pomiče sliku, ne crta
+  if (tool === "text") { textAt = point(e); return; } // tekst se otvara na pointerup, da fokus ne preuzme canvas
   current = { tool, points: [point(e)] }; strokes.push(current); paint();
 };
 canvas.onpointermove = (e) => {
   if (imageDrag(e)) return;
-  canvas.style.cursor = imgSel && overImage(e) ? "move" : "";
+  canvas.style.cursor = imgSel && overImage(e) ? "move" : tool === "text" ? "text" : "";
   if (current) { current.points.push(point(e)); paint(); }
 };
-canvas.onpointerup = canvas.onpointercancel = () => {
+let textAt = null;
+function startText([x, y]) {
+  const inp = document.createElement("input"); inp.className = "textin"; inp.setAttribute("aria-label", "Upiši tekst na ploču");
+  inp.style.left = x + "px"; inp.style.top = y - 17 + "px";
+  let done = false;
+  const end = (save) => {
+    if (done) return; done = true;
+    const t = inp.value.trim(); inp.remove();
+    if (save && t) { const st = { tool: "text", text: t, points: [[x, y]] }; strokes.push(st); paint(); markedOnImage(st); }
+  };
+  inp.onkeydown = (e) => { if (e.key === "Enter") end(true); else if (e.key === "Escape") end(false); e.stopPropagation(); };
+  inp.onblur = () => end(true);
+  inp.oninput = () => { inp.style.width = Math.max(120, inp.value.length * 14) + "px"; };
+  board.append(inp); inp.focus();
+}
+canvas.onpointerup = canvas.onpointercancel = (e) => {
+  if (textAt) { const t = textAt; textAt = null; if (e.type === "pointerup") startText(t); return; }
   if (imageRelease()) return;
   const s = current; current = null; if (!s) return;
   if (imageTap(s)) return;
   markedOnImage(s);
 };
 document.querySelectorAll("[data-tool]").forEach((b) => b.onclick = () => {
-  tool = b.dataset.tool; document.querySelectorAll("[data-tool]").forEach((o) => o.setAttribute("aria-pressed", o === b));
+  tool = b.dataset.tool; canvas.style.cursor = tool === "text" ? "text" : ""; document.querySelectorAll("[data-tool]").forEach((o) => o.setAttribute("aria-pressed", o === b));
 });
 $("#undo").onclick = () => { strokes.pop(); paint(); };
 $("#clear").onclick = () => { strokes = []; paint(); };
@@ -675,7 +698,7 @@ let expect = null, listening = false, recognition = null, session = 0;
 function turn(demo, writing, handler, action = null) { expect = { demo, writing, handler, action, written: false }; mic.disabled = false; }
 function setListening(on) {
   listening = on; board.classList.toggle("listening", on);
-  mic.textContent = on ? "Slušam… stani" : "Govori";
+  mic.title = mic.ariaLabel = on ? "Slušam… stani" : "Govori";
 }
 function submit(text) {
   const t = expect; if (!t || !text.trim()) return;

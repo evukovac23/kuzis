@@ -31,7 +31,7 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .circled path { fill:none; stroke:#E3261F; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; }
 .card { rotate:var(--r,-1.2deg); }
 .cardA { --r:-1.2deg; left:5%; }
-.cardB { --r:1.1deg; left:auto; right:4%; top:170px; }
+.cardB { --r:1.1deg; left:5%; top:170px; } /* ispod kartice A; točan top postavlja placeCards() */
 .card p.writing::after { content:"✎"; margin-left:3px; color:var(--violet); }
 
 /* gumb "Naučeno" i prikaz od prvih principa */
@@ -263,7 +263,7 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
   .card { top:200px; width:46%; }
   .card p { font-size:21px; margin-bottom:8px; -webkit-text-stroke:.4px currentColor; }
   .circled path { stroke-width:2.2; }
-  .cardA { left:12px; } .cardB { right:12px; }
+  .cardA { left:12px; } .cardB { left:12px; }
   .bottombar { bottom:8px; gap:8px; }
   .dock { bottom:62px; width:calc(100% - 24px); }
   .pop, .mini { top:58px; }
@@ -876,18 +876,22 @@ function writeStep(step) {
   if (!step.writing) return;
   writingDone = writingDone.then(() => typeCard(...step.writing));
 }
+function placeCards() { // kartica B piše se ispod kartice A, na istoj (lijevoj) strani
+  const a = $("#cardA"), b = $("#cardB");
+  if (!a.hidden) b.style.top = a.offsetTop + a.offsetHeight + 8 + "px"; else b.style.top = "";
+}
 async function typeCard(id, lines) { // rukopis na bilješci, slovo po slovo
-  const card = $("#" + id); card.hidden = false;
+  const card = $("#" + id); card.hidden = false; placeCards();
   for (const line of lines) {
     const p = el("p", "writing"); card.querySelector(".lines").append(p);
-    dodgeImage(p, line);
+    dodgeImage(p, line); placeCards();
     if (reduced) p.textContent = line;
     else for (const ch of line) {
-      p.textContent += ch;
+      p.textContent += ch; placeCards();
       if (teacher) { const r = document.createRange(); r.selectNodeContents(p); r.collapse(false); const q = [...r.getClientRects()].pop() || p.getBoundingClientRect(); cursorTo(q.right + 2, q.top + q.height * .55, true); }
       await wait(AUTO ? 16 : 42);
     }
-    p.classList.remove("writing");
+    p.classList.remove("writing"); placeCards();
   }
 }
 // AI pričeka da Luka dopiše, "zapamti" i tek onda pita

@@ -751,6 +751,7 @@ const AUDIO = {
   "Super. A koliko je onda log₂ od jedne polovine?": "04-polovina",
   "Ovo s polovinom mi još nije jasno, zapisao sam si. I zašto je ispred formule minus?": "05-minus",
   "Razumijem, nema problema.": "17-razumijem",
+  "Možete li mi to pokazati na slici?": "18-slika-kratko",
   "Hvala, profesore! Pod „Naučeno” je ono što sam zapamtio.": "06-hvala",
   "Hvala na slici, profesore! Vidim je. Što na njoj trebam primijetiti? Označi mi to olovkom ili flomasterom.": "07-slika",
   "Aha, označio si taj dio slike. Dobro, pazit ću na njega. Kako se to povezuje s entropijom? Objasni mi.": "08-oznaka",
@@ -939,7 +940,7 @@ function studentDemo() {
   say("Danas me učiš entropiju. Što je to?");
   turn("Entropija mjeri koliko je ishod neizvjestan. Kod poštenog novčića je najveća.",
     ["cardA", ["Entropija = mjera neizvjesnosti", "novčić 50/50 → najveća"]], async () => {
-    await ask("Hmm, možete li mi to nekako pokazati? Imate li možda sliku ili graf?", "mjera neizvjesnosti");
+    await ask("Možete li mi to pokazati na slici?", "mjera neizvjesnosti");
     // slika + oznake + objašnjenje u jednom koraku
     turn("Evo grafa. Vrh je jedan bit, a na rubovima je entropija nula.", null, async () => {
       await ask("Aha, što je ishod sigurniji, entropija je manja. Sad mi je jasnije. A zašto je u formuli logaritam? Što on zapravo govori?");

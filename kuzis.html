@@ -785,6 +785,17 @@ async function think(label, ms = 3000) {
   const box = el("div", "think"); box.append(cube.canvas, el("span", "mono", label));
   board.classList.add("thinking"); showPop("think", box);  await wait(ms); board.classList.remove("thinking");
 }
+// tekst AI-ja ispisuje se slovo po slovo; još neispisani dio je nevidljiv, pa kartica ne skače u visinu
+async function typeOut(p, text) {
+  p.setAttribute("aria-label", text);
+  if (reduced) { p.textContent = text; return; }
+  const done = el("span"), rest = el("span"); rest.style.color = "transparent"; rest.textContent = text; p.append(done, rest);
+  for (let i = 1; i <= text.length; i++) {
+    await wait(45); if (!p.isConnected) return;
+    done.textContent = text.slice(0, i); rest.textContent = text.slice(i);
+  }
+  p.textContent = text;
+}
 let onSwap = null;
 // demo: kursor „korisnika” doleti do gumba za zamjenu uloga i klikne ga (kao na dashboardu)
 async function demoClick(btn) {
@@ -811,7 +822,7 @@ function say(text, { why, options = [], hint = false } = {}) {
   swap.onclick = () => { stopVoice(); if (onSwap) { const f = onSwap; onSwap = null; f(); } else location.href = location.pathname + "?uloga=" + (teacher ? "ucenik" : "ucitelj"); };
   who.append(ROLE);
   close.setAttribute("aria-label", "Smanji"); close.onclick = () => { stopVoice(); pop.hidden = true; mini.hidden = false; };
-  tools.append(swap, close); head.append(who, tools); box.append(head, el("p", "", text));
+  tools.append(swap, close); head.append(who, tools); const p = el("p"); box.append(head, p); typeOut(p, text);
   if (why) box.append(el("div", "why", why));
   if (options.length) {
     const row = el("div", "opts");
@@ -913,7 +924,7 @@ async function typeCard(id, lines) { // rukopis na bilješci, slovo po slovo
     else for (const ch of line) {
       p.textContent += ch; placeCards();
       if (teacher) { const r = document.createRange(); r.selectNodeContents(p); r.collapse(false); const q = [...r.getClientRects()].pop() || p.getBoundingClientRect(); cursorTo(q.right + 2, q.top + q.height * .55, true); }
-      await wait(AUTO ? 16 : 42);
+      await wait(AUTO ? 48 : 42);
     }
     p.classList.remove("writing"); placeCards();
   }
@@ -974,7 +985,7 @@ function studentDemo() {
       await ask("Aha, jasno. A zašto je u formuli logaritam?");
       // korisnik ovdje ne uspije objasniti → AI preuzima ulogu učitelja
       turn("Hmm, log dva od jedne polovine je valjda jedna trećina? Čekaj, ni meni ovo nije jasno. Zamijenimo uloge, objasni ti meni.",
-        ["cardB", ["log₂ ½ = ⅓ ?", "ne razumijem → zamjena uloga"]], async () => {
+        ["cardB", ["log₂ ½ = ⅓ ?"]], async () => {
         await writingDone; await wait(150);
         await think("slušam i pamtim", 1100); circle("⅓ ?", 0);
         // korisnik zaglavi i sam odluči zamijeniti uloge gumbom uz ime; AI ga na to ne potiče

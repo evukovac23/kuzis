@@ -31,7 +31,8 @@
 "use strict";
 /* Isti stil kao ship.html: mali softverski 3D renderer, ograničena paleta,
    uređeni dithering i tamni obris. */
-const W = 120, H = 192, N = W * H;
+const H = 192, WIDE = new URLSearchParams(location.search).has('puni'); // ?puni: širina buffera prati omjer ekrana pa raketa popuni cijeli ekran
+const W = WIDE ? Math.max(120, 2 * Math.round(H * innerWidth / innerHeight / 2)) : 120, N = W * H;
 const FOC = 255;
 
 const cv = document.getElementById('c');
@@ -510,6 +511,7 @@ for (let i = 0; i < 32768; i++) {
     if (d < best) { best = d; LUT[i] = n; }
   });
 }
+cv.width = W; cv.height = H; // postavljanje veličine briše kontekst, zato prije crtanja
 const image = g.createImageData(W, H), rgb = [0, 0, 0];
 function post() {
   for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) for (let c = 0; c < 3; c++) {

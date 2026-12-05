@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kužiš? // Ploča</title>
+<title>Kužiš? // Moje ploče</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Space+Mono:wght@400;700&family=Caveat:wght@700&display=swap" rel="stylesheet">
@@ -35,8 +35,6 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .card p.writing::after { content:"✎"; margin-left:3px; color:var(--violet); }
 
 /* gumb "Naučeno" i prikaz od prvih principa */
-.done { right:20px; bottom:20px; z-index:6; display:grid; gap:8px; width:230px; padding:14px 18px; text-align:left; background:var(--black); color:var(--cream); border:0; border-radius:18px; box-shadow:0 14px 34px rgba(74,58,122,.35); animation:rise .5s ease both; }
-.done span { display:flex; justify-content:space-between; }
 .bar { display:flex; height:8px; overflow:hidden; background:rgba(255,255,255,.16); border-radius:99px; }
 .bar i { width:0; transition:width .9s cubic-bezier(.22,1,.36,1); }
 .ok { --s:#0A5241; --b:#3FA98A; --t:#A8EBD3; }
@@ -119,15 +117,21 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 
 /* alati */
 .bottombar { left:0; right:0; bottom:16px; margin-inline:auto; width:fit-content; z-index:5; display:flex; align-items:center; gap:14px; }
-.bottombar > .abs { position:static; }
-.tools, .voice { display:flex; align-items:center; gap:8px; padding:7px 10px; background:var(--black); color:#fff; border-radius:99px; box-shadow:0 .5rem 1.4rem rgba(20,8,40,.28); }
-.tools button, .voice button { --c:#FF9A5C; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--c); transition:background .2s,box-shadow .2s,scale .2s; }
-.tools button:nth-of-type(1) { --c:#FF9A5C; } .tools button:nth-of-type(2) { --c:#FF4FB8; } .tools button:nth-of-type(3) { --c:#8B5CFF; }
-.tools button:nth-of-type(4) { --c:#46C6FF; } .tools button:nth-of-type(5) { --c:#FF9A5C; } .tools button:nth-of-type(6) { --c:#FF4FB8; } .tools button:nth-of-type(7) { --c:#8B5CFF; }
-.voice button:nth-of-type(1) { --c:#8B5CFF; } .voice button:nth-of-type(2) { --c:#46C6FF; }
-.tools button:hover, .voice button:hover { scale:1.12; filter:drop-shadow(0 0 5px var(--c)); }
+.bottombar > .tools { position:static; }
+.bottombar > .voice { left:100%; top:50%; translate:0 -50%; margin-left:14px; }
+.tools { display:flex; align-items:center; gap:8px; padding:7px 10px; background:var(--black); color:#fff; border-radius:99px; }
+.tools button { --c:#FF9A5C; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--c); transition:background .2s,scale .2s,filter .2s; }
+.tools button:nth-of-type(1) { --c:#FFE066; } .tools button:nth-of-type(2) { --c:#FFB627; } .tools button:nth-of-type(3) { --c:#FF8A3D; }
+.tools button:nth-of-type(4) { --c:#FF6B6B; } .tools button:nth-of-type(5) { --c:#FF4FB8; }
+.tools button:nth-of-type(6) { --c:#8B5CFF; } .tools button:nth-of-type(7) { --c:#2DD4BF; }
+.tools button:hover { scale:1.12; filter:drop-shadow(0 0 5px var(--c)); }
 .tools button[aria-pressed="true"] { background:color-mix(in srgb,var(--c) 22%,transparent); }
-.tools button:disabled, .voice button:disabled { opacity:.4; cursor:default; scale:1; filter:none; }
+.tools button:disabled { opacity:.4; cursor:default; scale:1; filter:none; }
+.voice { display:flex; align-items:center; gap:8px; padding:7px 10px; background:var(--black); color:#fff; border-radius:99px; }
+.voice button { --c:#FF9A5C; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--c); transition:background .2s,box-shadow .2s,scale .2s; }
+.voice button { --c:#F4F4F2; }
+.voice button:hover { scale:1.12; filter:drop-shadow(0 0 5px var(--c)); }
+.voice button:disabled { opacity:.4; cursor:default; scale:1; filter:none; }
 .tools svg, .voice svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .listening .voice .mic { background:color-mix(in srgb,var(--pink) 45%,transparent); animation:blink .9s infinite; }
 
@@ -204,6 +208,54 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .thinking .glow { opacity:.5; }
 
 
+/* ───── početni zaslon: moje ploče ───── */
+.dash { position:fixed; inset:0; z-index:40; overflow-y:auto; padding:34px clamp(16px,6vw,88px) 48px; background-color:var(--paper); background-image:radial-gradient(rgba(74,58,122,.18) 1px,transparent 1.4px); background-size:34px 34px; transition:opacity .45s,scale .6s cubic-bezier(.5,0,.2,1); }
+.dash.leaving { opacity:0; scale:1.06; pointer-events:none; }
+.dash > * { max-width:1100px; margin-inline:auto; }
+.dash header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; animation:up .5s ease both; }
+.dash h1 { margin:6px 0 0; font-size:clamp(30px,4.4vw,52px); line-height:1.05; }
+.dash header p { margin:0; font:700 26px/1.2 var(--hand); color:var(--violet); }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:22px; margin-top:30px; padding:0; list-style:none; }
+.grid li { display:grid; animation:up .55s cubic-bezier(.22,1,.36,1) both; animation-delay:calc(var(--i)*80ms + 120ms); }
+@keyframes up { from { opacity:0; translate:0 26px; } }
+.nb { display:flex; flex-direction:column; padding:0; overflow:hidden; text-align:left; background:#fff; border:2px solid var(--ink); border-radius:18px; box-shadow:4px 4px 0 var(--ink); transition:translate .25s,box-shadow .25s; }
+.nb:hover, .nb.hover { translate:-3px -5px; box-shadow:8px 10px 0 var(--ink); }
+.nb.press { translate:2px 2px; box-shadow:1px 1px 0 var(--ink); }
+.thumbboard { display:grid; align-content:center; gap:4px; height:150px; padding:14px 20px; overflow:hidden; background-color:#fff; background-image:radial-gradient(rgba(74,58,122,.28) 1px,transparent 1.4px); background-size:18px 18px; border-bottom:2px solid var(--ink); font:700 24px/1.15 var(--hand); }
+.thumbboard span:nth-child(odd) { rotate:-1.5deg; }
+.thumbboard span:nth-child(even) { rotate:1deg; justify-self:end; color:var(--violet); }
+.nbinfo { display:grid; gap:7px; padding:13px 16px 15px; }
+.nbinfo b { font-size:18px; line-height:1.2; }
+.nbinfo small { display:flex; justify-content:space-between; gap:8px; font-size:12px; color:rgba(20,16,31,.6); }
+.nbinfo .meter { display:block; height:7px; overflow:hidden; background:rgba(20,16,31,.1); border-radius:99px; }
+.meter i { display:block; height:100%; width:var(--p); background:#3FA98A; border-radius:99px; }
+.nb.new { place-content:center; align-items:center; gap:8px; min-height:240px; background:transparent; border-style:dashed; box-shadow:none; color:var(--violet); font-weight:600; }
+.nb.new i { font:400 54px/1 var(--sans); font-style:normal; }
+.dash .demo { margin-top:26px; min-height:1.6em; font:400 11px/1.6 var(--mono); color:rgba(20,16,31,.6); }
+/* ploča koja se iz kartice raširi preko cijelog zaslona */
+.zoom { position:fixed; z-index:41; pointer-events:none; background-color:#fff; background-image:radial-gradient(rgba(74,58,122,.28) 1px,transparent 1.4px); background-size:34px 34px; border:2px solid var(--ink); }
+/* pokazivač koji u animaciji sam klikne ploču */
+.cursor { position:fixed; left:0; top:0; z-index:50; width:30px; height:30px; pointer-events:none; filter:drop-shadow(0 3px 4px rgba(20,8,40,.35)); }
+.ripple { position:fixed; z-index:49; width:56px; height:56px; margin:-28px 0 0 -28px; pointer-events:none; border:3px solid var(--pink); border-radius:50%; }
+
+/* ───── brod: bočni panel s desne strane, izlazi kad miš dotakne desni rub (raketa.html) ───── */
+.edge { position:fixed; top:0; right:0; bottom:0; z-index:60; width:10px; padding:0; background:transparent; border:0; border-radius:0; cursor:e-resize; }
+.edge::after { content:""; position:absolute; top:50%; right:0; width:4px; height:84px; translate:0 -50%; background:rgba(74,58,122,.35); border-radius:4px 0 0 4px; transition:width .2s,background .2s; }
+.edge:hover::after, .edge:focus-visible::after { width:7px; background:var(--violet); }
+.edge.news::after { width:6px; height:120px; background:#f3c53a; box-shadow:0 0 14px 3px rgba(243,197,58,.75); animation:beacon 1.4s ease-in-out infinite; }
+@keyframes beacon { 50% { opacity:.45; box-shadow:0 0 4px 1px rgba(243,197,58,.4); } }
+.side { position:fixed; top:0; right:0; bottom:0; z-index:61; display:grid; grid-template-rows:auto 1fr auto; gap:10px; width:min(260px,80vw); padding:16px 12px 18px; text-align:center; background:#05040a; color:#F4F0EA; border-left:2px solid #5e3d85; box-shadow:-14px 0 40px rgba(5,4,10,.45); translate:100% 0; visibility:hidden; transition:translate .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s; }
+.side.open { translate:0 0; visibility:visible; transition:translate .38s cubic-bezier(.22,1,.36,1),visibility 0s; }
+.side h2 { margin:0; font-size:16px; line-height:1.2; }
+.side .mono { color:#6fc3e0; }
+.side .progress { display:flex; align-items:center; gap:10px; width:100%; }
+.side .progress .mono { flex:none; font-size:11px; color:var(--cream); }
+.side .bar { flex:1; }
+.side iframe { width:100%; height:100%; min-height:0; border:0; }
+.side footer { display:grid; justify-items:center; gap:10px; }
+.side button { padding:9px 16px; font-weight:600; background:#f3c53a; color:#05040a; border:0; border-radius:99px; }
+.side button[hidden] { display:none; }
+
 @media (max-width:1100px) {
   .card { top:230px; width:44%; }
 }
@@ -212,7 +264,6 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
   .card p { font-size:21px; margin-bottom:8px; -webkit-text-stroke:.4px currentColor; }
   .circled path { stroke-width:2.2; }
   .cardA { left:12px; } .cardB { right:12px; }
-  .done { right:10px; bottom:118px; width:200px; }
   .bottombar { bottom:8px; gap:8px; }
   .dock { bottom:62px; width:calc(100% - 24px); }
   .pop, .mini { top:58px; }
@@ -228,6 +279,27 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 </style>
 </head>
 <body>
+<section class="dash" id="dash" aria-label="Moje ploče" hidden>
+  <header>
+    <div><div class="mono">Kužiš?</div><h1>Moje ploče</h1></div>
+    <p>Što danas objašnjavaš?</p>
+  </header>
+  <ul class="grid" id="grid"></ul>
+  <p class="demo" id="dashNote" aria-live="polite">Prototip: ploče su primjeri za demo, otvara se samo „Entropija”.</p>
+</section>
+
+<button class="edge" id="edge" aria-label="Prikaži svoj brod" aria-controls="side" aria-expanded="false"></button>
+<aside class="side" id="side" aria-labelledby="sideTitle">
+  <header>
+    <h2 id="sideTitle">Tvoj brod: MK I</h2>
+  </header>
+  <iframe id="rocket" title="Tvoja raketa" tabindex="-1"></iframe>
+  <footer>
+    <div class="progress"><span class="mono" id="sidePct">Naučeno 0 %</span><span class="bar" id="sideBar" aria-hidden="true"><i class="ok"></i><i class="part"></i><i class="no"></i></span></div>
+    <button id="sideLearned" hidden>Pogledaj naučeno</button>
+  </footer>
+</aside>
+
 <main id="board">
   <div class="abs glow"></div>
   <div class="abs aicur" id="aicur" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4A02E"/><stop offset=".6" stop-color="#C21CA6"/><stop offset="1" stop-color="#6B2BD9"/></linearGradient></defs><path d="M3 2l17 8.2-7.2 2.2L10 20z" fill="url(#cg)" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="mono">AI učitelj</span></div>
@@ -297,10 +369,6 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
   <div class="abs pop" id="pop" aria-live="polite" hidden><div class="in" id="popIn"></div></div>
   <button class="abs mini" id="mini" aria-label="Prikaži zadnji odgovor" hidden></button>
 
-  <button class="abs done" id="done" hidden>
-    <span class="mono"><b>Naučeno</b><b id="donePct"></b></span>
-    <div class="bar" id="doneBar"><i class="ok"></i><i class="part"></i><i class="no"></i></div>
-  </button>
 
   <section class="sheet" id="learned" aria-label="Naučeno" hidden>
     <header>
@@ -757,7 +825,7 @@ function submit(text) {
 }
 function showCaption(text) { caption.textContent = text; caption.hidden = !text; }
 async function listen() {
-  if (!expect) { if (awaitingRole) { mini.hidden = true; pop.hidden = false; } return; } // prije odabira uloge „Govori” otvara izbor
+  if (!expect) return;
   if (listening) { // drugi klik: pošalji ono što je dosad čuto
     const heard = caption.hidden ? "" : caption.textContent;
     session++; recognition?.abort(); recognition = null; setListening(false);
@@ -889,6 +957,7 @@ function studentDemo() {
             await teach("Točno! Dva na minus prvu je jedna polovina. Zato je ispred formule minus: logaritam vjerojatnosti je negativan, a minus ga okrene u pozitivan. Bravo, sad znaš entropiju!",
               { write: ["cardB", ["log₂ ½ = −1", "zato ispred formule stoji minus"]] });
             mic.disabled = true;
+            await wait(3500); showReward(); // da se stigne pročitati i čuti zaključak
           });
         };
         say("Razumijem, nema problema.", { hint: true }); // AI ne nagovara; korisnik sam shvati da ne razumije i klikne zamjenu uloga (strelica uz gumb je samo oznaka u demu)
@@ -931,27 +1000,75 @@ function teacherDemo() {
   })();
 }
 
-// ── početak: ikona AI-ja na praznoj ploči; klik nudi izbor uloge ──
-let awaitingRole = false;
+// ── početak: popis ploča; pokazivač sam klikne „Entropiju”, ploča se raširi i kreće razgovor ──
 function startMode(asTeacher) {
-  awaitingRole = false;
   teacher = asTeacher; ROLE = teacher ? "AI učitelj" : "AI učenik";
   document.title = teacher ? "Kužiš? // Ploča (AI učitelj)" : "Kužiš? // Ploča (AI učenik)";
   mini.setAttribute("aria-label", "Prikaži zadnji odgovor"); pop.hidden = mini.hidden = true;
   teacher ? teacherDemo() : studentDemo();
 }
-function chooseRole() {
-  const box = el("div", "answer"), row = el("div", "opts");
-  for (const [label, asTeacher] of [["AI učenik (ti učiš)", false], ["AI učitelj (AI uči tebe)", true]]) {
-    const b = el("button", "", label); b.onclick = () => startMode(asTeacher); row.append(b);
+const NOTEBOOKS = [ // izmišljeni primjeri za demo
+  { name: "Pitagorin poučak", when: "jučer", p: 80, lines: ["a² + b² = c²", "pravi kut!"] },
+  { name: "Entropija", when: "danas", p: 0, open: true, lines: ["Entropija = ?", "novčić 50/50", "H = …"] },
+  { name: "Fotosinteza", when: "prije 3 dana", p: 55, lines: ["CO₂ + H₂O + svjetlo", "→ šećer + O₂"] },
+  { name: "Newtonovi zakoni", when: "prošli tjedan", p: 35, lines: ["F = m · a", "akcija ↔ reakcija"] },
+  { name: "Razlomci i postoci", when: "prošli tjedan", p: 90, lines: ["½ = 50 %", "¾ = 0,75"] },
+];
+$("#grid").innerHTML = NOTEBOOKS.map((n, i) => `<li style="--i:${i}"><button class="nb"${n.open ? ' id="openBoard"' : ""} data-name="${n.name}">
+  <span class="thumbboard" aria-hidden="true">${n.lines.map((l) => `<span>${l}</span>`).join("")}</span>
+  <span class="nbinfo"><b>${n.name}</b><span class="meter"><i style="--p:${n.p}%"></i></span><small><span>Naučeno ${n.p} %</span><span>${n.when}</span></small></span>
+</button></li>`).join("") + `<li style="--i:${NOTEBOOKS.length}"><button class="nb new" data-name="Nova ploča"><i aria-hidden="true">+</i>Nova ploča</button></li>`;
+
+const dash = $("#dash");
+let opened = false, autoplay = true, cursor = null;
+function stopAutoplay() { autoplay = false; cursor?.remove(); cursor = null; $("#openBoard").classList.remove("hover", "press"); }
+async function openBoard() {
+  if (opened) return; opened = true; stopAutoplay();
+  const card = $("#openBoard");
+  if (!reduced) {
+    const r = card.getBoundingClientRect(), z = el("div", "zoom"); document.body.append(z);
+    dash.classList.add("leaving");
+    await z.animate([
+      { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: "18px" },
+      { left: "0px", top: "0px", width: innerWidth + "px", height: innerHeight + "px", borderRadius: "0px" },
+    ], { duration: 700, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" }).finished;
+    dash.hidden = true;
+    await z.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" }).finished;
+    z.remove();
   }
-  box.append(el("p", "", "Tko danas uči? Odaberi ulogu."), row);
-  popIn.replaceChildren(box); pop.dataset.s = "say";
-  awaitingRole = true; pop.hidden = true; mini.hidden = false;
-  mini.setAttribute("aria-label", "Odaberi ulogu: AI učenik ili AI učitelj");
+  dash.hidden = true; board.inert = false; $("#srcBtn").blur();
+  await wait(500); startMode(false);
 }
-if (new URLSearchParams(location.search).has("uloga")) startMode(teacher); // izravni link zaobilazi izbor
-else chooseRole();
+async function playIntro() {
+  await wait(1900); if (!autoplay) return;
+  const card = $("#openBoard"), r = card.getBoundingClientRect();
+  const x = r.left + r.width * .6, y = r.top + r.height * .5;
+  cursor = el("div", "cursor"); cursor.setAttribute("aria-hidden", "true");
+  cursor.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 2l15 12h-7l-3.500 7.500z" fill="#0B0B0C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  document.body.append(cursor);
+  // vrh strelice je na (5px, 2.5px) unutar pokazivača
+  const at = (px, py) => `${px - 5}px ${py - 2.5}px`;
+  await cursor.animate([{ translate: at(innerWidth * .82, innerHeight * .9), opacity: 0 }, { opacity: 1, offset: .2 }, { translate: at(x, y), opacity: 1 }],
+    { duration: 1300, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" }).finished.catch(() => {});
+  if (!autoplay) return;
+  card.classList.add("hover"); await wait(550); if (!autoplay) return;
+  card.classList.add("press");
+  const ring = el("div", "ripple"); ring.style.left = x + "px"; ring.style.top = y + "px"; document.body.append(ring);
+  ring.animate([{ scale: .2, opacity: 1 }, { scale: 1.4, opacity: 0 }], { duration: 550, easing: "ease-out", fill: "forwards" }).finished.then(() => ring.remove());
+  cursor.animate([{ scale: 1 }, { scale: .8 }, { scale: 1 }], { duration: 260 });
+  await wait(260); if (!autoplay) return;
+  card.classList.remove("press"); await wait(220); if (autoplay) openBoard();
+}
+$("#grid").onclick = (e) => {
+  const b = e.target.closest(".nb"); if (!b) return;
+  if (b.id === "openBoard") openBoard();
+  else $("#dashNote").textContent = `„${b.dataset.name}” u ovom demu nije dostupna. Otvori „Entropiju”.`;
+};
+// čim korisnik sam nešto klikne ili pritisne, automatski pokazivač se povlači
+dash.addEventListener("pointerdown", stopAutoplay);
+dash.addEventListener("keydown", stopAutoplay);
+if (new URLSearchParams(location.search).has("uloga")) startMode(teacher); // izravni link otvara ploču bez popisa
+else { dash.hidden = false; board.inert = true; mic.disabled = true; if (!reduced) playIntro(); }
 
 /* ───────── Naučeno: gradivo rastavljeno na pojmove ───────── */
 const STATUS = { ok: "dobro objašnjeno", part: "djelomično", no: "još nije" };
@@ -966,7 +1083,49 @@ const CONCEPTS = [
 const count = (k) => CONCEPTS.filter((c) => c.s === k).length;
 const percent = Math.round((count("ok") + count("part") / 2) / CONCEPTS.length * 100);
 function fill(bar) { for (const k of ["ok", "part", "no"]) bar.querySelector("." + k).style.width = count(k) / CONCEPTS.length * 100 + "%"; }
-function showDone() { $("#donePct").textContent = percent + " %"; $("#done").hidden = false; setTimeout(() => fill($("#doneBar")), 150); }
+// ── brod u bočnom panelu: izlazi kad miš dotakne desni rub ekrana, nakon „Naučeno” se nadograđuje ──
+const side = $("#side"), edge = $("#edge"), rocket = $("#rocket"), UPGRADE = 2.5; // trajanje nadogradnje u sekundama
+let ship = "mk1", closeTimer = 0; // mk1 → (nakon „Naučeno”) pending → (nakon pogledane nadogradnje) mk2
+function setRocket(src) { if (rocket.getAttribute("src") !== src) rocket.src = src; }
+function sideText(title, pct) {
+  $("#sideTitle").textContent = title;
+  $("#sidePct").textContent = `Naučeno ${pct} %`; fill($("#sideBar"));
+}
+function openSide() {
+  clearTimeout(closeTimer);
+  if (side.classList.contains("open")) return;
+  side.classList.add("open"); edge.setAttribute("aria-expanded", "true");
+  if (ship === "pending") {
+    ship = "upgrading"; edge.classList.remove("news");
+    sideText("Tvoj brod se nadograđuje!", percent);
+    rocket.onload = async () => {
+      rocket.onload = null;
+      if (!reduced) await wait(UPGRADE * 1000);
+      ship = "mk2";
+      sideText("Brod je nadograđen na MK II!", percent);
+      $("#sideLearned").hidden = false;
+    };
+    rocket.src = "raketa.html?traje=" + UPGRADE + (reduced ? "&t=12" : "");
+  } else if (ship === "mk1") setRocket("raketa.html?mk=1" + (reduced ? "&t=2" : ""));
+  else if (ship === "mk2") setRocket("raketa.html?mk=2" + (reduced ? "&t=0" : ""));
+}
+function closeSide() {
+  if (ship === "upgrading") return; // nadogradnja se odgleda do kraja
+  side.classList.remove("open"); edge.setAttribute("aria-expanded", "false");
+}
+// samo dodir desnog ruba otvara panel; zatvara se kad miš izađe iz njega
+edge.addEventListener("pointerenter", openSide);
+edge.addEventListener("focus", openSide);
+edge.onclick = openSide; // dodirni zasloni nemaju lebdenje
+side.addEventListener("pointerenter", () => clearTimeout(closeTimer));
+side.addEventListener("pointerleave", () => { clearTimeout(closeTimer); closeTimer = setTimeout(closeSide, 350); });
+side.addEventListener("focusout", (e) => { if (!side.contains(e.relatedTarget) && e.relatedTarget !== edge) closeSide(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && side.classList.contains("open")) { closeSide(); edge.focus({ preventScroll: true }); } });
+addEventListener("pointerdown", (e) => { if (!side.contains(e.target) && e.target !== edge) closeSide(); });
+function showReward() { // nakon „Naučeno”: rub zasvijetli, nadogradnja čeka da korisnik pogleda panel
+  ship = "pending"; edge.classList.add("news"); edge.setAttribute("aria-label", "Brod te čeka s nadogradnjom: prikaži");
+}
+$("#sideLearned").onclick = () => { closeSide(); openLearned(); };
 
 const box = (c) => `<g class="${c.s}" role="button" tabindex="0" data-id="${c.id}" aria-label="${c.name}: ${STATUS[c.s]}"><rect x="${c.x}" y="${c.y}" width="180" height="80" rx="14"/><text x="${c.x + 90}" y="${c.y + 40}">${c.name}</text></g>`;
 $("#tree").innerHTML = `<defs>
@@ -994,7 +1153,7 @@ document.querySelectorAll("#tree g[role]").forEach((g) => {
   g.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); detail(g.dataset.id); } };
 });
 detail("pot");
-$("#done").onclick = () => { $("#learned").hidden = false; $("#sheetBar").querySelectorAll("i").forEach((i) => i.style.width = 0); setTimeout(() => fill($("#sheetBar")), 100); };
+function openLearned() { $("#learned").hidden = false; $("#sheetBar").querySelectorAll("i").forEach((i) => i.style.width = 0); setTimeout(() => fill($("#sheetBar")), 100); }
 $("#closeLearned").onclick = () => $("#learned").hidden = true;
 </script>
 </body>

@@ -23,5 +23,8 @@ done <<'LINES'
 16-uc-kraj|Točno! Dva na minus prvu je jedna polovina. Zato je ispred formule minus: logaritam vjerojatnosti je negativan, a minus ga okrene u pozitivan. Bravo, sad znaš entropiju!
 17-razumijem|Razumijem, nema problema.
 18-slika-kratko|Možete li mi to pokazati na slici?
+19-aha-log|Aha, jasno. A zašto je u formuli logaritam?
+20-pot-kratko|Logaritam kaže na koju potenciju dignem bazu. Na primjer, log dva od osam je tri. Koliko je onda log dva od jedne polovine?
+21-kraj-kratko|Točno! Dva na minus prvu je jedna polovina, zato je ispred formule minus. Bravo, sad znaš entropiju!
 LINES
 

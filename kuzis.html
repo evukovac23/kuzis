@@ -174,9 +174,10 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .think span { font-size:10px; animation:blink 1.8s ease-in-out infinite; }
 .answer header .who { white-space:nowrap; }
 .hd-tools { display:flex; align-items:center; gap:4px; }
-.coach { padding:3px 9px; font-size:9px; color:#fff; white-space:nowrap; background:linear-gradient(90deg,#C21CA6,#6B2BD9); border-radius:99px; animation:nudge 1s ease-in-out infinite; }
+.coach { padding:3px 9px; font-size:9px; color:#fff; white-space:nowrap; background:radial-gradient(90% 160% at 12% 130%,#F4A02E,rgba(244,160,46,0) 70%),radial-gradient(90% 160% at 92% 130%,#C21CA6,rgba(194,28,166,0) 72%),#050506; border-radius:99px; animation:nudge 1s ease-in-out infinite; }
 @keyframes nudge { 50% { translate:-4px 0; } }
 @keyframes hint { 0% { box-shadow:0 0 0 0 rgba(194,28,166,.7); } 100% { box-shadow:0 0 0 12px rgba(194,28,166,0); } }
+.answer header .refresh.press { transform:scale(.85); }
 .answer header .refresh.hint { color:#fff; background:rgba(194,28,166,.35); animation:hint 1.2s ease-out infinite; }
 .answer { width:310px; max-width:100%; padding:6px 8px 4px; max-height:46vh; overflow-y:auto; }
 .answer header { display:flex; justify-content:space-between; align-items:center; color:#FFB3E4; }
@@ -200,7 +201,7 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .aicur { left:0; top:0; z-index:8; pointer-events:none; opacity:0; transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .3s; will-change:transform; }
 .aicur.fast { transition:transform .06s linear,opacity .3s; }
 .aicur svg { display:block; filter:drop-shadow(0 2px 4px rgba(20,8,40,.35)); }
-.aicur span { position:absolute; left:20px; top:26px; padding:3px 8px; white-space:nowrap; font-size:10px; color:#fff; background:linear-gradient(90deg,#C21CA6,#6B2BD9); border-radius:99px; }
+.aicur span { position:absolute; left:20px; top:26px; padding:3px 8px; white-space:nowrap; font-size:10px; color:#fff; background:radial-gradient(90% 160% at 12% 130%,#F4A02E,rgba(244,160,46,0) 70%),radial-gradient(90% 160% at 92% 130%,#C21CA6,rgba(194,28,166,0) 72%),#050506; border-radius:99px; }
 /* sjaj iz kuta dok razmišlja */
 .glow { left:0; right:0; top:-250px; margin-inline:auto; width:520px; height:360px; z-index:0; pointer-events:none; opacity:0; transition:opacity .6s; filter:blur(40px); border-radius:50%;
   background:radial-gradient(60% 50% at var(--g1x) var(--g1y),#F4A02E 0%,rgba(244,160,46,0) 75%),radial-gradient(58% 50% at var(--g2x) var(--g2y),#C21CA6 0%,rgba(194,28,166,0) 76%),radial-gradient(50% 45% at var(--g3x) var(--g3y),#6B2BD9 0%,rgba(107,43,217,0) 74%);
@@ -245,6 +246,9 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .edge.news::after { width:6px; height:120px; background:#f3c53a; box-shadow:0 0 14px 3px rgba(243,197,58,.75); animation:beacon 1.4s ease-in-out infinite; }
 @keyframes beacon { 50% { opacity:.45; box-shadow:0 0 4px 1px rgba(243,197,58,.4); } }
 .side { position:fixed; top:0; right:0; bottom:0; z-index:61; display:grid; grid-template-rows:auto 1fr auto; gap:10px; width:min(260px,80vw); padding:16px 12px 18px; text-align:center; background:#05040a; color:#F4F0EA; border-left:2px solid #5e3d85; box-shadow:-14px 0 40px rgba(5,4,10,.45); translate:100% 0; visibility:hidden; transition:translate .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s; }
+.side.full { width:100vw; padding:14px 0 14px; border-left:0; gap:6px; }
+.side.full header, .side.full footer { padding:0 20px; }
+.side.full h2 { font-size:22px; }
 .side.open { translate:0 0; visibility:visible; transition:translate .38s cubic-bezier(.22,1,.36,1),visibility 0s; }
 .side h2 { margin:0; font-size:16px; line-height:1.2; }
 .side .mono { color:#6fc3e0; }
@@ -751,12 +755,15 @@ const AUDIO = {
   "Super. A koliko je onda log₂ od jedne polovine?": "04-polovina",
   "Ovo s polovinom mi još nije jasno, zapisao sam si. I zašto je ispred formule minus?": "05-minus",
   "Razumijem, nema problema.": "17-razumijem",
+  "Aha, jasno. A zašto je u formuli logaritam?": "19-aha-log",
+  "Logaritam kaže na koju potenciju dignem bazu. Na primjer, log dva od osam je tri. Koliko je onda log dva od jedne polovine?": "20-pot-kratko",
+  "Točno! Dva na minus prvu je jedna polovina, zato je ispred formule minus. Bravo, sad znaš entropiju!": "21-kraj-kratko",
   "Možete li mi to pokazati na slici?": "18-slika-kratko",
   "Hvala, profesore! Pod „Naučeno” je ono što sam zapamtio.": "06-hvala",
   "Hvala na slici, profesore! Vidim je. Što na njoj trebam primijetiti? Označi mi to olovkom ili flomasterom.": "07-slika",
   "Aha, označio si taj dio slike. Dobro, pazit ću na njega. Kako se to povezuje s entropijom? Objasni mi.": "08-oznaka",
 };
-const voice = new Audio(); voice.defaultPlaybackRate = voice.playbackRate = 1.3; // brži govor za pitch
+const voice = new Audio(); voice.defaultPlaybackRate = voice.playbackRate = 1.05; // brži govor za pitch
  let pendingVoice = null;
 function stopVoice() { voice.pause(); pendingVoice = null; }
 function speak(text) {
@@ -779,11 +786,28 @@ async function think(label, ms = 3000) {
   board.classList.add("thinking"); showPop("think", box);  await wait(ms); board.classList.remove("thinking");
 }
 let onSwap = null;
+// demo: kursor „korisnika” doleti do gumba za zamjenu uloga i klikne ga (kao na dashboardu)
+async function demoClick(btn) {
+  await wait(1100); if (!onSwap || !btn.isConnected) return;
+  const r = btn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const cur = el("div", "cursor"); cur.setAttribute("aria-hidden", "true");
+  cur.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 2l15 12h-7l-3.500 7.500z" fill="#0B0B0C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  document.body.append(cur);
+  const at = (px, py) => `${px - 5}px ${py - 2.5}px`;
+  await cur.animate([{ translate: at(innerWidth * .75, innerHeight * .75), opacity: 0 }, { opacity: 1, offset: .2 }, { translate: at(x, y), opacity: 1 }],
+    { duration: 1300, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" }).finished.catch(() => {});
+  btn.classList.add("press");
+  const ring = el("div", "ripple"); ring.style.left = x + "px"; ring.style.top = y + "px"; document.body.append(ring);
+  ring.animate([{ scale: .2, opacity: 1 }, { scale: 1.4, opacity: 0 }], { duration: 550, easing: "ease-out", fill: "forwards" }).finished.then(() => ring.remove());
+  cur.animate([{ scale: 1 }, { scale: .8 }, { scale: 1 }], { duration: 260 });
+  await wait(450); cur.remove(); btn.classList.remove("press");
+  if (onSwap) btn.click(); // ako korisnik nije sam stigao prije kursora
+}
 function say(text, { why, options = [], hint = false } = {}) {
   const box = el("div", "answer"), head = el("header", "mono"), who = el("span", "who"), close = el("button", "", "×"), tools = el("span", "hd-tools");
   const swap = el("button", "refresh"); swap.title = "Zamijeni uloge"; swap.setAttribute("aria-label", "Zamijeni uloge");
   swap.innerHTML = '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16 M3 12a9 9 0 0 1 15.5-6.2L21 8 M21 3v5h-5 M3 21v-5h5"/></svg>';
-  if (hint) { swap.classList.add("hint"); tools.append(el("span", "coach mono", "zamijeni uloge →")); }
+  if (hint) { swap.classList.add("hint"); if (AUTO) demoClick(swap); }
   swap.onclick = () => { stopVoice(); if (onSwap) { const f = onSwap; onSwap = null; f(); } else location.href = location.pathname + "?uloga=" + (teacher ? "ucenik" : "ucitelj"); };
   who.append(ROLE);
   close.setAttribute("aria-label", "Smanji"); close.onclick = () => { stopVoice(); pop.hidden = true; mini.hidden = false; };
@@ -809,7 +833,7 @@ function turn(demo, writing, handler, action = null) {
 const speechDone = async () => { if (!voice.paused && !voice.ended) await new Promise((r) => { voice.addEventListener("ended", r, { once: true }); setTimeout(r, 14000); }); };
 async function autoSpeak(t) {
   await wait(150);
-  await speechDone(); await wait(250);
+  await speechDone(); await wait(450);
   if (expect !== t || listening) return;
   $("#realMic").checked = false; listen();
 }
@@ -851,10 +875,10 @@ async function listen() {
     writeStep(expect);
     const words = expect.demo.split(" ");
     for (let i = 1; i <= words.length; i++) {
-      await wait(AUTO ? 60 : 190); if (id !== session) return;
+      await wait(AUTO ? 300 : 190); if (id !== session) return;
       showCaption(words.slice(0, i).join(" "));
     }
-    await wait(AUTO ? 150 : 700); if (id === session) submit(expect.demo);
+    await wait(AUTO ? 250 : 700); if (id === session) submit(expect.demo);
   }
 }
 mic.onclick = listen;
@@ -935,7 +959,7 @@ function circle(phrase, order) {
 }
 async function ask(question, ...unclear) {
   await writingDone;
-  await think("slušam i pamtim", 900);
+  await think("slušam i pamtim", 1400);
   unclear.forEach(circle);
   say(question);
 }
@@ -947,22 +971,22 @@ function studentDemo() {
     await ask("Možete li mi to pokazati na slici?", "mjera neizvjesnosti");
     // slika + oznake + objašnjenje u jednom koraku
     turn("Evo grafa. Vrh je jedan bit, a na rubovima je entropija nula.", null, async () => {
-      await ask("Aha, što je ishod sigurniji, entropija je manja. Sad mi je jasnije. A zašto je u formuli logaritam? Što on zapravo govori?");
+      await ask("Aha, jasno. A zašto je u formuli logaritam?");
       // korisnik ovdje ne uspije objasniti → AI preuzima ulogu učitelja
-      turn("Hmm, logaritam je… nešto s potencijama? Log dva od jedne polovine je valjda jedna trećina. Čekaj, ni meni ovo nije jasno. Bolje da zamijenimo uloge pa ti objasni meni.",
+      turn("Hmm, log dva od jedne polovine je valjda jedna trećina? Čekaj, ni meni ovo nije jasno. Zamijenimo uloge, objasni ti meni.",
         ["cardB", ["log₂ ½ = ⅓ ?", "ne razumijem → zamjena uloga"]], async () => {
         await writingDone; await wait(150);
-        await think("slušam i pamtim", 700); circle("⅓ ?", 0);
+        await think("slušam i pamtim", 1100); circle("⅓ ?", 0);
         // korisnik zaglavi i sam odluči zamijeniti uloge gumbom uz ime; AI ga na to ne potiče
         onSwap = async () => {
           toTeacher();
-          await teach("Naravno. Logaritam kaže na koju potenciju moram dignuti bazu. Na primjer, log dva od osam je tri, jer je dva na treću osam. Koliko je onda log dva od jedne polovine?",
+          await teach("Logaritam kaže na koju potenciju dignem bazu. Na primjer, log dva od osam je tri. Koliko je onda log dva od jedne polovine?",
             { write: ["cardB", ["log₂ 8 = 3  jer  2³ = 8"]], act: () => annotate("polovina na grafu", [.525, .78, .06, .07]) });
           turn("Minus jedan.", null, async () => {
-            await teach("Točno! Dva na minus prvu je jedna polovina. Zato je ispred formule minus: logaritam vjerojatnosti je negativan, a minus ga okrene u pozitivan. Bravo, sad znaš entropiju!",
+            await teach("Točno! Dva na minus prvu je jedna polovina, zato je ispred formule minus. Bravo, sad znaš entropiju!",
               { write: ["cardB", ["log₂ ½ = −1", "zato ispred formule stoji minus"]] });
             mic.disabled = true;
-            await wait(3500); showReward(); // da se stigne pročitati i čuti zaključak
+            await wait(2200); showReward(); // da se stigne čuti zaključak, pa iskoči raketa
           });
         };
         say("Razumijem, nema problema.", { hint: true }); // AI ne nagovara; korisnik sam shvati da ne razumije i klikne zamjenu uloga (strelica uz gumb je samo oznaka u demu)
@@ -977,7 +1001,7 @@ function toTeacher() {
 
 // ── AI učitelj: AI objašnjava i piše na ploču, ti (učenik) odgovaraš klikom na „Govori” ──
 async function teach(text, { write, act } = {}) {
-  await think("razmišljam", 600);
+  await think("razmišljam", 1000);
   say(text);
   await Promise.all([act?.(), write && typeCard(...write)]); // dok AI govori, piše i označava na ploči
 }
@@ -1110,13 +1134,14 @@ function openSide() {
       sideText("Brod je nadograđen na MK II!", percent);
       $("#sideLearned").hidden = false;
     };
-    rocket.src = "raketa.html?traje=" + UPGRADE + (reduced ? "&t=12" : "");
+    rocket.src = "raketa.html?traje=" + UPGRADE + (side.classList.contains("full") ? "&puni=1" : "") + (reduced ? "&t=12" : "");
   } else if (ship === "mk1") setRocket("raketa.html?mk=1" + (reduced ? "&t=2" : ""));
   else if (ship === "mk2") setRocket("raketa.html?mk=2" + (reduced ? "&t=0" : ""));
 }
 function closeSide() {
   if (ship === "upgrading") return; // nadogradnja se odgleda do kraja
   side.classList.remove("open"); edge.setAttribute("aria-expanded", "false");
+  setTimeout(() => { if (!side.classList.contains("open")) side.classList.remove("full"); }, 450);
 }
 // samo dodir desnog ruba otvara panel; zatvara se kad miš izađe iz njega
 edge.addEventListener("pointerenter", openSide);
@@ -1127,8 +1152,10 @@ side.addEventListener("pointerleave", () => { clearTimeout(closeTimer); closeTim
 side.addEventListener("focusout", (e) => { if (!side.contains(e.relatedTarget) && e.relatedTarget !== edge) closeSide(); });
 addEventListener("keydown", (e) => { if (e.key === "Escape" && side.classList.contains("open")) { closeSide(); edge.focus({ preventScroll: true }); } });
 addEventListener("pointerdown", (e) => { if (!side.contains(e.target) && e.target !== edge) closeSide(); });
-function showReward() { // nakon „Naučeno”: rub zasvijetli, nadogradnja čeka da korisnik pogleda panel
-  ship = "pending"; edge.classList.add("news"); edge.setAttribute("aria-label", "Brod te čeka s nadogradnjom: prikaži");
+function showReward() { // kraj gradiva: panel s raketom sam iskoči i odmah odigra nadogradnju
+  ship = "pending"; edge.setAttribute("aria-label", "Prikaži svoj brod"); side.classList.add("full");
+  stopVoice(); pop.hidden = true; mini.hidden = false;
+  openSide();
 }
 $("#sideLearned").onclick = () => { closeSide(); openLearned(); };
 

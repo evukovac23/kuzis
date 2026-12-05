@@ -35,8 +35,6 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .card p.writing::after { content:"✎"; margin-left:3px; color:var(--violet); }
 
 /* gumb "Naučeno" i prikaz od prvih principa */
-.done { right:20px; bottom:20px; z-index:6; display:grid; gap:8px; width:230px; padding:14px 18px; text-align:left; background:var(--black); color:var(--cream); border:0; border-radius:18px; box-shadow:0 14px 34px rgba(74,58,122,.35); animation:rise .5s ease both; }
-.done span { display:flex; justify-content:space-between; }
 .bar { display:flex; height:8px; overflow:hidden; background:rgba(255,255,255,.16); border-radius:99px; }
 .bar i { width:0; transition:width .9s cubic-bezier(.22,1,.36,1); }
 .ok { --s:#0A5241; --b:#3FA98A; --t:#A8EBD3; }
@@ -213,18 +211,23 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .cursor { position:fixed; left:0; top:0; z-index:50; width:30px; height:30px; pointer-events:none; filter:drop-shadow(0 3px 4px rgba(20,8,40,.35)); }
 .ripple { position:fixed; z-index:49; width:56px; height:56px; margin:-28px 0 0 -28px; pointer-events:none; border:3px solid var(--pink); border-radius:50%; }
 
-/* ───── nagrada: nakon „Naučeno” raketa se nadograđuje (raketa.html) ───── */
-.reward { position:fixed; inset:0; z-index:30; display:grid; grid-template-rows:auto 1fr auto; justify-items:center; gap:10px; padding:20px 16px 22px; text-align:center; background:#05040a; color:#F4F0EA; animation:fadein .35s ease both; }
-@keyframes fadein { from { opacity:0; } }
-.reward h2 { margin:4px 0 0; font-size:clamp(24px,3.4vw,38px); line-height:1.1; }
-.reward .mono { color:#6fc3e0; }
-.reward iframe { width:100%; height:100%; min-height:0; border:0; }
-.reward footer { display:grid; justify-items:center; gap:10px; visibility:hidden; }
-.reward.ready footer { visibility:visible; animation:up .45s ease both; }
-.reward footer p { margin:0; max-width:46ch; line-height:1.4; color:#aeb4d6; }
-.reward footer div { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
-.reward button { padding:10px 18px; font-weight:600; background:transparent; color:#F4F0EA; border:1px solid #5e3d85; border-radius:99px; }
-.reward button.primary { background:#f3c53a; border-color:#f3c53a; color:#05040a; }
+/* ───── brod: bočni panel s desne strane, izlazi kad miš dotakne desni rub (raketa.html) ───── */
+.edge { position:fixed; top:0; right:0; bottom:0; z-index:60; width:10px; padding:0; background:transparent; border:0; border-radius:0; cursor:e-resize; }
+.edge::after { content:""; position:absolute; top:50%; right:0; width:4px; height:84px; translate:0 -50%; background:rgba(74,58,122,.35); border-radius:4px 0 0 4px; transition:width .2s,background .2s; }
+.edge:hover::after, .edge:focus-visible::after { width:7px; background:var(--violet); }
+.edge.news::after { width:6px; height:120px; background:#f3c53a; box-shadow:0 0 14px 3px rgba(243,197,58,.75); animation:beacon 1.4s ease-in-out infinite; }
+@keyframes beacon { 50% { opacity:.45; box-shadow:0 0 4px 1px rgba(243,197,58,.4); } }
+.side { position:fixed; top:0; right:0; bottom:0; z-index:61; display:grid; grid-template-rows:auto 1fr auto; gap:10px; width:min(260px,80vw); padding:16px 12px 18px; text-align:center; background:#05040a; color:#F4F0EA; border-left:2px solid #5e3d85; box-shadow:-14px 0 40px rgba(5,4,10,.45); translate:100% 0; visibility:hidden; transition:translate .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s; }
+.side.open { translate:0 0; visibility:visible; transition:translate .38s cubic-bezier(.22,1,.36,1),visibility 0s; }
+.side h2 { margin:0; font-size:16px; line-height:1.2; }
+.side .mono { color:#6fc3e0; }
+.side .progress { display:flex; align-items:center; gap:10px; width:100%; }
+.side .progress .mono { flex:none; font-size:11px; color:var(--cream); }
+.side .bar { flex:1; }
+.side iframe { width:100%; height:100%; min-height:0; border:0; }
+.side footer { display:grid; justify-items:center; gap:10px; }
+.side button { padding:9px 16px; font-weight:600; background:#f3c53a; color:#05040a; border:0; border-radius:99px; }
+.side button[hidden] { display:none; }
 
 @media (max-width:1100px) {
   .card { top:230px; width:44%; }
@@ -234,7 +237,6 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
   .card p { font-size:21px; margin-bottom:8px; -webkit-text-stroke:.4px currentColor; }
   .circled path { stroke-width:2.2; }
   .cardA { left:12px; } .cardB { right:12px; }
-  .done { right:10px; bottom:118px; width:200px; }
   .bottombar { bottom:8px; gap:8px; }
   .dock { bottom:62px; width:calc(100% - 24px); }
   .pop, .mini { top:58px; }
@@ -259,14 +261,17 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
   <p class="demo" id="dashNote" aria-live="polite">Prototip: ploče su primjeri za demo, otvara se samo „Entropija”.</p>
 </section>
 
-<section class="reward" id="reward" role="dialog" aria-modal="true" aria-labelledby="rewardTitle" hidden>
-  <header><div class="mono" id="rewardPct"></div><h2 id="rewardTitle">Tvoj brod se nadograđuje!</h2></header>
-  <iframe id="rocket" title="Raketa se nadograđuje iz MK I u MK II" tabindex="-1"></iframe>
+<button class="edge" id="edge" aria-label="Prikaži svoj brod" aria-controls="side" aria-expanded="false"></button>
+<aside class="side" id="side" aria-labelledby="sideTitle">
+  <header>
+    <h2 id="sideTitle">Tvoj brod: MK I</h2>
+  </header>
+  <iframe id="rocket" title="Tvoja raketa" tabindex="-1"></iframe>
   <footer>
-    <p>Što više učiš i objašnjavaš, to ti je brod bolji. Uči dalje za sljedeću nadogradnju.</p>
-    <div><button class="primary" id="rewardLearned">Pogledaj naučeno</button><button id="rewardClose">Natrag na ploču</button></div>
+    <div class="progress"><span class="mono" id="sidePct">Naučeno 0 %</span><span class="bar" id="sideBar" aria-hidden="true"><i class="ok"></i><i class="part"></i><i class="no"></i></span></div>
+    <button id="sideLearned" hidden>Pogledaj naučeno</button>
   </footer>
-</section>
+</aside>
 
 <main id="board">
   <div class="abs glow"></div>
@@ -336,10 +341,6 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
   <div class="abs pop" id="pop" aria-live="polite" hidden><div class="in" id="popIn"></div></div>
   <button class="abs mini" id="mini" aria-label="Prikaži zadnji odgovor" hidden></button>
 
-  <button class="abs done" id="done" hidden>
-    <span class="mono"><b>Naučeno</b><b id="donePct"></b></span>
-    <div class="bar" id="doneBar"><i class="ok"></i><i class="part"></i><i class="no"></i></div>
-  </button>
 
   <section class="sheet" id="learned" aria-label="Naučeno" hidden>
     <header>
@@ -893,7 +894,7 @@ function studentDemo() {
                 turn("Vjerojatnost je najviše jedan, pa je logaritam nula ili negativan. Minus to okrene u plus.",
                   ["cardB", ["p ≤ 1 → log p ≤ 0, zato minus"]], async () => {
                   await ask("Hvala, profesore! Pod „Naučeno” je ono što sam zapamtio.");
-                  mic.disabled = true; showDone();
+                  mic.disabled = true;
                   await wait(3500); showReward(); // da se stigne pročitati i čuti zahvala
                 });
               });
@@ -1018,20 +1019,49 @@ const CONCEPTS = [
 const count = (k) => CONCEPTS.filter((c) => c.s === k).length;
 const percent = Math.round((count("ok") + count("part") / 2) / CONCEPTS.length * 100);
 function fill(bar) { for (const k of ["ok", "part", "no"]) bar.querySelector("." + k).style.width = count(k) / CONCEPTS.length * 100 + "%"; }
-const reward = $("#reward"), rocket = $("#rocket"), UPGRADE = 2.5; // trajanje animacije rakete u sekundama
-function showReward() {
-  reward.classList.remove("ready"); reward.hidden = false; board.inert = true;
-  $("#rewardPct").textContent = `Naučeno ${percent} %`; $("#rewardTitle").textContent = "Tvoj brod se nadograđuje!";
-  rocket.onload = async () => {
-    if (!reduced) await wait(UPGRADE * 1000);
-    $("#rewardTitle").textContent = "Brod je nadograđen na MK II!"; reward.classList.add("ready"); $("#rewardLearned").focus();
-  };
-  rocket.src = "raketa.html?traje=" + UPGRADE + (reduced ? "&t=12" : "");
+// ── brod u bočnom panelu: izlazi kad miš dotakne desni rub ekrana, nakon „Naučeno” se nadograđuje ──
+const side = $("#side"), edge = $("#edge"), rocket = $("#rocket"), UPGRADE = 2.5; // trajanje nadogradnje u sekundama
+let ship = "mk1", closeTimer = 0; // mk1 → (nakon „Naučeno”) pending → (nakon pogledane nadogradnje) mk2
+function setRocket(src) { if (rocket.getAttribute("src") !== src) rocket.src = src; }
+function sideText(title, pct) {
+  $("#sideTitle").textContent = title;
+  $("#sidePct").textContent = `Naučeno ${pct} %`; fill($("#sideBar"));
 }
-function hideReward() { reward.hidden = true; board.inert = false; rocket.onload = null; rocket.src = "about:blank"; }
-$("#rewardClose").onclick = hideReward;
-$("#rewardLearned").onclick = () => { hideReward(); $("#done").click(); };
-function showDone() { $("#donePct").textContent = percent + " %"; $("#done").hidden = false; setTimeout(() => fill($("#doneBar")), 150); }
+function openSide() {
+  clearTimeout(closeTimer);
+  if (side.classList.contains("open")) return;
+  side.classList.add("open"); edge.setAttribute("aria-expanded", "true");
+  if (ship === "pending") {
+    ship = "upgrading"; edge.classList.remove("news");
+    sideText("Tvoj brod se nadograđuje!", percent);
+    rocket.onload = async () => {
+      rocket.onload = null;
+      if (!reduced) await wait(UPGRADE * 1000);
+      ship = "mk2";
+      sideText("Brod je nadograđen na MK II!", percent);
+      $("#sideLearned").hidden = false;
+    };
+    rocket.src = "raketa.html?traje=" + UPGRADE + (reduced ? "&t=12" : "");
+  } else if (ship === "mk1") setRocket("raketa.html?mk=1" + (reduced ? "&t=2" : ""));
+  else if (ship === "mk2") setRocket("raketa.html?mk=2" + (reduced ? "&t=0" : ""));
+}
+function closeSide() {
+  if (ship === "upgrading") return; // nadogradnja se odgleda do kraja
+  side.classList.remove("open"); edge.setAttribute("aria-expanded", "false");
+}
+// samo dodir desnog ruba otvara panel; zatvara se kad miš izađe iz njega
+edge.addEventListener("pointerenter", openSide);
+edge.addEventListener("focus", openSide);
+edge.onclick = openSide; // dodirni zasloni nemaju lebdenje
+side.addEventListener("pointerenter", () => clearTimeout(closeTimer));
+side.addEventListener("pointerleave", () => { clearTimeout(closeTimer); closeTimer = setTimeout(closeSide, 350); });
+side.addEventListener("focusout", (e) => { if (!side.contains(e.relatedTarget) && e.relatedTarget !== edge) closeSide(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && side.classList.contains("open")) { closeSide(); edge.focus({ preventScroll: true }); } });
+addEventListener("pointerdown", (e) => { if (!side.contains(e.target) && e.target !== edge) closeSide(); });
+function showReward() { // nakon „Naučeno”: rub zasvijetli, nadogradnja čeka da korisnik pogleda panel
+  ship = "pending"; edge.classList.add("news"); edge.setAttribute("aria-label", "Brod te čeka s nadogradnjom: prikaži");
+}
+$("#sideLearned").onclick = () => { closeSide(); openLearned(); };
 
 const box = (c) => `<g class="${c.s}" role="button" tabindex="0" data-id="${c.id}" aria-label="${c.name}: ${STATUS[c.s]}"><rect x="${c.x}" y="${c.y}" width="180" height="80" rx="14"/><text x="${c.x + 90}" y="${c.y + 40}">${c.name}</text></g>`;
 $("#tree").innerHTML = `<defs>
@@ -1059,7 +1089,7 @@ document.querySelectorAll("#tree g[role]").forEach((g) => {
   g.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); detail(g.dataset.id); } };
 });
 detail("pot");
-$("#done").onclick = () => { $("#learned").hidden = false; $("#sheetBar").querySelectorAll("i").forEach((i) => i.style.width = 0); setTimeout(() => fill($("#sheetBar")), 100); };
+function openLearned() { $("#learned").hidden = false; $("#sheetBar").querySelectorAll("i").forEach((i) => i.style.width = 0); setTimeout(() => fill($("#sheetBar")), 100); }
 $("#closeLearned").onclick = () => $("#learned").hidden = true;
 </script>
 </body>

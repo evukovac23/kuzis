@@ -569,9 +569,11 @@ function hud(s) {
 let t = 0, clock = 0, travel = 0, last = null, acc = 0, frozen = false, flags = new Set();
 // ?traje=2.5 (nagrada u kuzis.html): isječak od leta do gotove MK II odvrti se u toliko sekundi, bez trake s gumbom
 const FAST = Number(new URLSearchParams(location.search).get('traje')) || 0, FROM = 3.8, TO = 12;
-if (FAST) document.documentElement.classList.add('embed');
+// ?mk=1 / ?mk=2 (bočni panel u kuzis.html): trenutni brod leti u petlji, bez nadogradnje i bez trake
+const MK = Number(new URLSearchParams(location.search).get('mk')) || 0;
+if (FAST || MK) document.documentElement.classList.add('embed');
 function reset() { t = 0; clock = 0; travel = 0; parts = []; flags = new Set(); frozen = false; acc = 0; }
-function replay() { reset(); if (FAST) while (t < FROM) step(.033); }
+function replay() { reset(); if (FAST) while (t < FROM) step(.033); if (MK === 2) while (t < 13) step(.033); }
 function once(key, cond, fn) { if (cond && !flags.has(key)) { flags.add(key); fn(); } }
 function step(dt) {
   t += dt; clock += dt;
@@ -597,13 +599,15 @@ function frame(now) {
   if (FAST && t < TO) dt *= (TO - FROM) / FAST;
   if (!frozen) {
     for (; dt > .034; dt -= .033) step(.033);
-    step(dt); show();
+    step(dt); if (MK === 1 && t > 3.6) t -= 3; show();
   }
   requestAnimationFrame(frame);
 }
 function fit() {
   const dpr = window.devicePixelRatio || 1;
-  const k = Math.max(1, Math.floor(Math.min((innerWidth - 16) * dpr / W, (innerHeight - (FAST ? 8 : 72)) * dpr / H)));
+  // u ugrađenom prikazu (kuzis.html) raketa popuni cijeli okvir; inače cjelobrojno povećanje za oštre piksele
+  const fitK = FAST || MK ? Math.min(innerWidth * dpr / W, innerHeight * dpr / H) : Math.min((innerWidth - 16) * dpr / W, (innerHeight - 72) * dpr / H);
+  const k = FAST || MK ? fitK : Math.max(1, Math.floor(fitK));
   cv.style.width = W * k / dpr + 'px';
   cv.style.height = H * k / dpr + 'px';
 }
@@ -616,7 +620,7 @@ addEventListener('keydown', e => {
 // ?t=7 zamrzne prizor u zadanom trenutku
 function seek(to) { replay(); for (let i = 0, n = Math.round(to * 60); i < n; i++) step(1 / 60); frozen = true; show(); }
 const q = new URLSearchParams(location.search).get('t');
-if (q !== null) seek(Number(q) || 0); else { if (FAST) replay(); show(); }
+if (q !== null) seek(Number(q) || 0); else { if (FAST || MK) replay(); show(); }
 requestAnimationFrame(frame);
 </script>
 </body>

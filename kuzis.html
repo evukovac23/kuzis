@@ -177,7 +177,8 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 
 /* sjaj iz kuta dok razmišlja */
 .glow { left:0; right:0; top:-250px; margin-inline:auto; width:520px; height:360px; z-index:0; pointer-events:none; opacity:0; transition:opacity .6s; filter:blur(40px); border-radius:50%;
-  background:conic-gradient(from var(--a),#FF9A5C,#FF4FB8,#8B5CFF,#46C6FF,#FF9A5C); animation:turn 4s linear infinite; }
+  background:radial-gradient(60% 50% at var(--g1x) var(--g1y),#F4A02E 0%,rgba(244,160,46,0) 75%),radial-gradient(58% 50% at var(--g2x) var(--g2y),#C21CA6 0%,rgba(194,28,166,0) 76%),radial-gradient(50% 45% at var(--g3x) var(--g3y),#6B2BD9 0%,rgba(107,43,217,0) 74%);
+  animation:g1x 10s ease-in-out infinite,g1y 8s ease-in-out infinite,g2x 12s ease-in-out infinite,g2y 9s ease-in-out infinite,g3x 9.5s ease-in-out infinite,g3y 13s ease-in-out infinite; }
 .thinking .glow { opacity:.5; }
 
 

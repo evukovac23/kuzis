@@ -1,0 +1,27 @@
+Korisnik/dionik A: rezultat testa
+
+Prvi korisnik je Mia, 21-godišnja studentica druge godine medicine u Rijeci. Ima disleksiju pa sporo čita i brzo se umori od duljih tekstova, a uz to je perfekcionistica koju prati anksioznost jer misli da nikad nije naučila dovoljno. Njezina najvažnija potreba je znati koje su joj praznine najvažnije i da je dovoljno popuniti njih, umjesto da pokušava pročitati apsolutno sve. Najveće ograničenje joj je sporo čitanje u kombinaciji s velikom količinom gradiva i emocionalnim pritiskom.
+
+Mislimo da bi Mia pri prvom susretu uglavnom razumjela čemu rješenje služi. Na početnom zaslonu vidi svoje ploče i pitanje „Što danas objašnjavaš?“, a kad otvori ploču, AI učenik joj se obraća kratkom rečenicom „Danas me učiš entropiju. Što je to?“. Iz toga je prilično jasno da ona treba objašnjavati, a ne čitati. Manje bi joj odmah bilo jasno da je krajnji cilj otkrivanje rupa u znanju, jer to na prvi pogled nigdje ne piše.
+
+Smatramo da bi mogla započeti bez posebne edukacije. Svakodnevno razgovara na glas s AI alatima, pa su joj gumb s mikrofonom i govor AI-ja prirodan način rada. Na praznoj ploči i alatnoj traci nema puno teksta, što joj odgovara. Moguće je da bi trebala trenutak da shvati razliku između crtanja po ploči, tipkanja i govora.
+
+Glavnu aktivnost, objašnjavanje pojma svojim riječima, vjerojatno bi obavila samostalno. Razgovor ide korak po korak, AI postavlja jedno po jedno pitanje i zaokružuje na ploči ono što mu nije jasno. Kad zapne, može zamijeniti uloge pa AI njoj objasni gradivo. Za osobu koja uči slušanjem to je velika prednost.
+
+Najvjerojatnije bi zapela u trenutku kad ne zna odgovor, primjerice na pitanju zašto je u formuli logaritam. Zbog perfekcionizma bi to mogla doživjeti kao neuspjeh i dugo razmišljati umjesto da zatraži pomoć. Gumb za zamjenu uloga je mala ikona uz ime AI učenika i lako ga je previdjeti. Dodatna prepreka mogao bi biti tekst na ploči ispisan rukopisnim fontom, koji osobi s disleksijom može biti naporniji za čitanje.
+
+Rezultat bi joj većinom bio koristan i razumljiv. Na pregledu „Naučeno“ pojmovi su prikazani kao povezano stablo i obojeni prema tome jesu li dobro objašnjeni, djelomično ili još ne, a uz slabije pojmove stoji i sljedeći korak. To izravno odgovara njezinoj potrebi da zna od čega krenuti. Ipak, postoji rizik da je prikaz onoga što još ne zna dodatno optereti, pa bi bilo dobro jasnije istaknuti jedan prioritet i pročitati objašnjenje naglas. Ovaj zaključak temeljimo na njezinom profilu i vlastitom prolasku kroz prototip, tako da je to zasad pretpostavka koju treba provjeriti sa stvarnim studentima sa sličnim teškoćama.
+
+Korisnik/dionik B: rezultat testa
+
+Drugi korisnik je Luka, 21-godišnji student druge godine informatike na FOI-ju. Često odgađa učenje, počinje nekoliko dana prije kolokvija i tada shvati da ne može riješiti zadatak iz gradiva za koje je mislio da ga zna. Najvažnija potreba mu je položiti kolokvij uz što manje učenja, odnosno brzo otkriti što mu točno nedostaje. Glavna ograničenja su mu malo vremena, slaba organizacija, kratka pažnja i sklonost precjenjivanju vlastitog znanja. Uz to si teško može priuštiti instrukcije ili pretplatu na AI alate.
+
+Luka bi vrlo brzo shvatio čemu rješenje služi. Ima dobre digitalne vještine i često koristi ChatGPT i Claude, pa bi mu razgovor s AI-jem bio poznat. Moguće je da bi u prvi mah očekivao da mu AI jednostavno da odgovor, no već prva poruka AI učenika pokazuje da je ovdje obrnuto i da on mora objasniti pojam.
+
+Mogao bi započeti bez ikakvih dodatnih uputa. Otvori ploču, klikne na mikrofon ili tipkovnicu i krene objašnjavati. Sučelje je jednostavno i slično alatima koje već koristi.
+
+Glavnu aktivnost obavio bi samostalno. Prvi dio, objašnjenje što je entropija, vjerojatno bi prošao lako jer ima osjećaj da to zna. Kada dođe do dubljeg pitanja o logaritmu, otkrio bi da razumijevanje nije tako čvrsto, a upravo to mu je i potrebno da otkrije prije kolokvija, a ne na njemu.
+
+Najvjerojatnije bi zapeo kod pitanja koje traži pravo razumijevanje. Postoji mogućnost da odgovori napamet ili nagađa, a zbog kratke pažnje i da odustane ako mora previše objašnjavati. Isto tako bi mogao ne primijetiti ikonu za zamjenu uloga, jer ga AI na to izravno ne potiče. Bilo bi korisno da se nakon neuspjelog pokušaja ta mogućnost jasnije istakne.
+
+Rezultat bi mu bio koristan i lako razumljiv. Pregled „Naučeno“ pokazuje postotak, boje po pojmovima, ono što je sam rekao i konkretan sljedeći korak, na primjer da ponovi negativne eksponente prije nego što se vrati na logaritme. Tako ne gubi vrijeme na ono što već zna. Nadogradnja rakete na kraju mogla bi ga dodatno motivirati da se vrati. Budući da rijetko provjerava točnost AI odgovora, važno je da vidi na čemu se procjena temelji i da zadnju riječ ima on. Korisnost procjenjujemo prema njegovim potrebama iz profila, a stvarni dokaz bio bi test u kojem bi nakon korištenja riješio zadatak koji prije nije znao. U trenutnom prototipu AI odgovori su unaprijed napisani, pa to tek treba provjeriti.

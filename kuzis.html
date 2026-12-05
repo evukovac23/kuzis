@@ -655,11 +655,8 @@ async function think(label, ms = 3000) {
   board.classList.add("thinking"); showPop("think", box);  await wait(ms); board.classList.remove("thinking");
 }
 function say(text, { why, options = [] } = {}) {
-  const box = el("div", "answer"), head = el("header", "mono"), who = el("span", "who"), refresh = el("button", "refresh"), close = el("button", "", "×");
-  refresh.setAttribute("aria-label", "Ispočetka i ponovno odaberi ulogu"); refresh.title = "Ispočetka: ponovno odaberi ulogu";
-  refresh.onclick = () => { location.href = location.pathname; };
-  refresh.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
-  who.append(ROLE, refresh);
+  const box = el("div", "answer"), head = el("header", "mono"), who = el("span", "who"), close = el("button", "", "×");
+  who.append(ROLE);
   close.setAttribute("aria-label", "Smanji"); close.onclick = () => { stopVoice(); pop.hidden = true; mini.hidden = false; };
   head.append(who, close); box.append(head, el("p", "", text));
   if (why) box.append(el("div", "why", why));

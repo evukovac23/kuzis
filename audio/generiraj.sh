@@ -21,5 +21,6 @@ done <<'LINES'
 14-uc-formula|Odlično! Što je ishod sigurniji, entropija je manja. Sad formula: H je minus zbroj p puta log dva od p. Znaš li zašto je tu logaritam?
 15-uc-log|Naravno. Logaritam kaže na koju potenciju moram dignuti bazu. Na primjer, log dva od osam je tri, jer je dva na treću osam. Koliko je onda log dva od jedne polovine?
 16-uc-kraj|Točno! Dva na minus prvu je jedna polovina. Zato je ispred formule minus: logaritam vjerojatnosti je negativan, a minus ga okrene u pozitivan. Bravo, sad znaš entropiju!
+17-razumijem|Razumijem, nema problema.
 LINES
 

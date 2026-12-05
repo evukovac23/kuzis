@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raketa se nadograđuje · pixel art 3D</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #05040a; color: #aeb4d6;
+    font: 13px/1.4 ui-monospace, Consolas, monospace; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; overflow: hidden; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; cursor: pointer;
+    box-shadow: 0 0 0 1px #261f4d, 0 18px 50px #000c; }
+  .bar { display: flex; gap: 14px; align-items: center; }
+  button { font: inherit; color: #04121c; background: #6fc3e0; border: 0; padding: 8px 16px; cursor: pointer;
+    box-shadow: inset 0 -3px 0 #2f5f8f, inset 0 2px 0 #b6f0ff; }
+  button:hover { background: #8ad6f0; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #status { min-width: 22ch; }
+</style>
+</head>
+<body>
+<canvas id="c" width="120" height="192" aria-label="Pixel-art raketa leti svemirom i sama se nadograđuje u bolju raketu"></canvas>
+<div class="bar">
+  <button id="replay">↻ Ponovi</button>
+  <span id="status">Let kroz svemir…</span>
+</div>
+
+<script>
+"use strict";
+/* Isti stil kao ship.html: mali softverski 3D renderer, ograničena paleta,
+   uređeni dithering i tamni obris. */
+const W = 120, H = 192, N = W * H;
+const FOC = 255;
+
+const cv = document.getElementById('c');
+const g = cv.getContext('2d');
+const statusEl = document.getElementById('status');
+
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v => (v + .5) / 16 - .5);
+const hash = (a, b, c = 0) => {
+  let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+function noise(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j;
+  const su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v);
+  return lerp(lerp(hash(i, j), hash(i + 1, j), su), lerp(hash(i, j + 1), hash(i + 1, j + 1), su), sv);
+}
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => mul(a, 1 / (Math.sqrt(dot(a, a)) || 1));
+
+/* ---------- materijali i geometrija ---------- */
+const MATS = {
+  white:  { c: [.80, .82, .88], gloss: 14, spec: .25, self: .06, panels: true },
+  silver: { c: [.62, .66, .76], gloss: 24, spec: .6, self: .06, panels: true },
+  grey:   { c: [.46, .47, .54], gloss: 12, spec: .3, self: .05 },
+  dark:   { c: [.09, .09, .13], gloss: 30, spec: .4, self: 0 },
+  red:    { c: [.82, .17, .15], gloss: 18, spec: .45, self: .12 },
+  blue:   { c: [.13, .30, .66], gloss: 22, spec: .65, self: .2 },
+  gold:   { c: [.90, .62, .13], gloss: 18, spec: .85, self: .12 },
+  glass:  { c: [.20, .55, .75], gloss: 30, spec: .9, self: .6 },
+  neon:   { c: [.45, .93, 1], gloss: 1, spec: 0, self: .95 },
+  rock:   { c: [.36, .30, .34], gloss: 1, spec: 0, self: 0, rock: true },
+};
+function tri(m, a, b, c, mat, inside) {
+  let n = norm(cross(sub(b, a), sub(c, a)));
+  const mid = mul(add(add(a, b), c), 1 / 3);
+  if (inside && dot(n, sub(mid, inside)) < 0) n = mul(n, -1);
+  m.push({ v: [a, b, c], n, mat: MATS[mat] });
+}
+function loft(m, A, B, mat, capMat = mat) {
+  const all = A.concat(B), mid = mul(all.reduce(add, [0, 0, 0]), 1 / all.length), n = A.length;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    tri(m, A[i], A[j], B[j], mat, mid); tri(m, A[i], B[j], B[i], mat, mid);
+  }
+  for (let i = 1; i < n - 1; i++) { tri(m, A[0], A[i], A[i + 1], capMat, mid); tri(m, B[0], B[i], B[i + 1], capMat, mid); }
+}
+function tube(m, p, q, r0, r1, sides, mat, capMat, phase = 0) {
+  const d = norm(sub(q, p));
+  const u = norm(cross(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(d, u);
+  const ring = (o, r) => Array.from({ length: sides }, (_, i) => {
+    const a = i / sides * Math.PI * 2 + phase; return add(o, add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r)));
+  });
+  loft(m, ring(p, r0), ring(q, r1), mat, capMat);
+}
+// tijelo oko osi y zadano profilom [y, polumjer, materijal do sljedeće točke]
+function lathe(m, cx, cz, profile, sides = 12) {
+  for (let i = 0; i < profile.length - 1; i++) {
+    const [y0, r0, mat] = profile[i], [y1, r1] = profile[i + 1];
+    tube(m, [cx, y0, cz], [cx, y1, cz], Math.max(r0, .02), Math.max(r1, .02), sides, mat, mat, Math.PI / sides);
+  }
+}
+// ploča (krilo/peraja): obris u ravnini (radijus, y), zakrenuta oko osi, zadane debljine
+function plate(m, angle, pts, thick, mat) {
+  const o = [Math.sin(angle), 0, Math.cos(angle)], t = [o[2], 0, -o[0]];
+  const side = k => pts.map(([r, y]) => [o[0] * r + t[0] * k, y, o[2] * r + t[2] * k]);
+  loft(m, side(-thick / 2), side(thick / 2), mat);
+}
+
+/* ---------- raketa MK I ---------- */
+const mk1 = (() => {
+  const m = [];
+  lathe(m, 0, 0, [[-1.55, .52, 'grey'], [-1.35, .70, 'white'], [-.95, .76, 'red'], [-.70, .77, 'white'], [.75, .72, 'grey'], [.9, .72, 'red'], [1.55, .52, 'red'], [2.1, .27, 'red'], [2.45, .02]]);
+  tube(m, [0, .12, .66], [0, .12, .84], .43, .39, 10, 'gold', 'gold');
+  tube(m, [0, .12, .80], [0, .12, .87], .29, .27, 10, 'glass', 'glass');
+  for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI])
+    plate(m, a, [[.62, -.35], [1.38, -1.35], [1.38, -2.0], [.62, -1.42]], .13, 'red');
+  tube(m, [0, -1.55, 0], [0, -1.98, 0], .30, .46, 10, 'dark', 'dark');
+  tube(m, [0, 2.4, 0], [0, 2.75, 0], .03, .02, 4, 'grey');
+  return m;
+})();
+
+/* ---------- raketa MK II: trup + moduli koji doletljuju ---------- */
+const mk2Hull = (() => {
+  const m = [];
+  lathe(m, 0, 0, [[-2.0, .62, 'dark'], [-1.75, .80, 'silver'], [-1.15, .84, 'gold'], [-.98, .85, 'blue'], [-.55, .85, 'white'], [.95, .78, 'gold'], [1.1, .80, 'white'], [1.7, .60, 'blue'], [2.45, .32, 'gold'], [2.75, .20, 'gold'], [3.25, .02]]);
+  // izdužena kupola kabine
+  lathe(m, 0, .60, [[-.15, .10, 'glass'], [.15, .36, 'glass'], [.75, .34, 'glass'], [1.25, .10]], 10);
+  tube(m, [0, -.22, .86], [0, -.10, .88], .26, .30, 8, 'gold');
+  for (const x of [-.5, .5]) tube(m, [x, -.2, .58], [x, 1.0, .52], .05, .05, 4, 'gold');
+  // neonske trake
+  for (const x of [-.34, .34]) tube(m, [x, -1.55, .76], [x, -.62, .80], .045, .045, 4, 'neon');
+  tube(m, [0, -2.0, 0], [0, -2.5, 0], .34, .52, 10, 'dark', 'neon');
+  tube(m, [0, -2.30, 0], [0, -2.38, 0], .50, .52, 10, 'gold');
+  tube(m, [0, 3.2, 0], [0, 3.65, 0], .03, .02, 4, 'neon');
+  plate(m, Math.PI, [[.6, .2], [1.35, -1.2], [1.35, -1.9], [.6, -1.5]], .12, 'blue');
+  return m;
+})();
+function booster(s) {
+  const m = [], x = s * 1.38;
+  lathe(m, x, -.05, [[-2.05, .28, 'dark'], [-1.8, .39, 'white'], [-1.2, .39, 'gold'], [-1.05, .39, 'white'], [.35, .39, 'blue'], [.75, .30, 'blue'], [1.35, .02]], 10);
+  tube(m, [x, -2.05, -.05], [x, -2.4, -.05], .20, .31, 8, 'dark', 'neon');
+  tube(m, [s * .75, -.1, -.05], [x, -.1, -.05], .10, .10, 4, 'grey');
+  tube(m, [s * .75, -1.4, -.05], [x, -1.4, -.05], .10, .10, 4, 'grey');
+  tube(m, [x, .0, .3], [x, .0, .38], .13, .11, 8, 'neon');
+  return m;
+}
+function wing(s) {
+  const m = [];
+  plate(m, s * Math.PI / 2, [[1.62, -.45], [2.75, -1.75], [2.8, -2.3], [1.62, -1.85]], .13, 'blue');
+  plate(m, s * Math.PI / 2, [[1.62, -.32], [2.80, -1.70], [2.75, -1.84], [1.62, -.56]], .17, 'gold');
+  tube(m, [s * 2.8, -2.45, 0], [s * 2.8, -1.25, 0], .09, .07, 6, 'grey', 'red');
+  tube(m, [s * 2.8, -1.25, 0], [s * 2.8, -.9, 0], .05, .02, 4, 'neon');
+  return m;
+}
+const modules = [
+  { mesh: booster(-1), from: [-6.5, -.6, 1.2], t0: 8.4 }, { mesh: booster(1), from: [6.5, .6, 1.2], t0: 8.55 },
+  { mesh: wing(-1), from: [-4.5, -4.5, .5], t0: 9.05 }, { mesh: wing(1), from: [4.5, -4.5, .5], t0: 9.2 },
+];
+const DOCK = .8;                  // trajanje dolaska modula
+
+/* ---------- asteroidi ---------- */
+const rocks = (() => {
+  const r = rng(77);
+  return Array.from({ length: 3 }, (_, k) => {
+    const m = [], s = .35 + r() * .4;
+    const ring = (y, q) => Array.from({ length: 6 }, (_, i) => { const a = i / 6 * Math.PI * 2, d = s * q * (.7 + r() * .6); return [Math.cos(a) * d, y * s, Math.sin(a) * d]; });
+    const mid = ring(0, 1.05), low = ring(-.75, .55), high = ring(.7, .6);
+    loft(m, low, mid, 'rock'); loft(m, mid, high, 'rock');
+    return { mesh: m, off: k * .37 + .12, lane: [-3.7, 3.6, -2.4][k], z: [-3, -5, -1.5][k], spin: .6 + r() };
+  });
+})();
+
+/* ---------- vremenska linija ---------- */
+const T = { charge: 4.5, scan: 6, scanEnd: 8.4, flash: 10.15, warp: 10.55 };
+const spinAt = t => smooth(T.charge + .5, T.scanEnd, t) * Math.PI * 4;
+function state(t) {
+  const calm = smooth(T.charge, T.charge + 1.1, t) * (1 - smooth(T.warp, T.warp + .7, t));
+  const warp = smooth(T.warp, T.warp + .9, t);
+  const speed = lerp(1, .12, calm) + warp * 3.2;
+  const upgraded = t >= T.scanEnd;
+  const thrust = (lerp(1, .12, calm) + warp * .45) * (.93 + .05 * Math.sin(t * 47) + .04 * Math.sin(t * 83));
+  const scanY = lerp(-2.75, 3.9, clamp((t - T.scan) / (T.scanEnd - T.scan)));
+  const shake = (smooth(T.charge + .4, T.scan, t) * (1 - smooth(T.scan, T.scan + .5, t))) * .06 +
+    (t > T.flash ? Math.exp(-(t - T.flash) * 3.5) * .22 : 0) + warp * .035;
+  const lean = .36 - calm * .24 + warp * .08;
+  const yaw = Math.sin(t * .9) * .42 * (1 - calm) + spinAt(t) + warp * Math.sin(t * .7) * .1;
+  const pos = [Math.sin(t * 1.3) * .22 * (1 - calm) + Math.sin(t * 83) * shake,
+    .15 + Math.sin(t * 2.1) * .13 + Math.sin(t * 97) * shake - warp * .1, 0];
+  const dist = 17 + smooth(T.scanEnd, T.scanEnd + 1.2, t) * 2.2 - warp * .6;
+  return { t, calm, warp, speed, upgraded, thrust, scanY, lean, yaw, pos, dist };
+}
+// kruta transformacija rakete: zakret oko vlastite osi, pa nagib udesno
+function frameOf(s) {
+  const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), cl = Math.cos(s.lean), sl = Math.sin(s.lean);
+  const dir = p => { const x = p[0] * cy + p[2] * sy, z = p[2] * cy - p[0] * sy; return [x * cl + p[1] * sl, p[1] * cl - x * sl, z]; };
+  return { dir, pt: p => add(dir(p), s.pos), up: [sl, cl, 0] };
+}
+
+/* ---------- rasterizacija ---------- */
+const zbuf = new Float32Array(N), tbuf = new Array(N), obj = new Uint8Array(N);
+const wx = new Float32Array(N), wy = new Float32Array(N), wz = new Float32Array(N), ly = new Float32Array(N);
+const hdr = new Float32Array(N * 3);
+let cam = [0, 0, 17];
+const project = p => { const d = cam[2] - p[2]; return d < .5 ? null : [W / 2 + FOC * (p[0] - cam[0]) / d, H / 2 - FOC * (p[1] - cam[1]) / d, d]; };
+
+// xf: transformacija; clip: [min, max] lokalne visine koja se crta
+function drawMesh(mesh, xf, id, clip) {
+  for (const t of mesh) {
+    const P = t.v.map(xf.pt), n = xf.dir(t.n);
+    if (dot(n, sub(P[0], cam)) >= 0) continue;
+    const s = P.map(p => { const q = project(p); return q && [q[0], q[1], 1 / q[2], p, 0]; });
+    if (s.some(v => !v)) continue;
+    const [a, b, c] = s;
+    const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (Math.abs(area) < 1e-6) continue;
+    const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+    const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))), y1 = Math.min(H - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+    const inv = 1 / area, face = { n, mat: t.mat };
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const px = x + .5, py = y + .5;
+      const l0 = ((b[0] - px) * (c[1] - py) - (b[1] - py) * (c[0] - px)) * inv;
+      const l1 = ((c[0] - px) * (a[1] - py) - (c[1] - py) * (a[0] - px)) * inv;
+      const l2 = 1 - l0 - l1;
+      if (l0 < -1e-5 || l1 < -1e-5 || l2 < -1e-5) continue;
+      const iz = l0 * a[2] + l1 * b[2] + l2 * c[2], k = y * W + x;
+      if (iz <= zbuf[k]) continue;
+      const m0 = l0 * a[2] / iz, m1 = l1 * b[2] / iz, m2 = 1 - m0 - m1;
+      const X = m0 * P[0][0] + m1 * P[1][0] + m2 * P[2][0], Y = m0 * P[0][1] + m1 * P[1][1] + m2 * P[2][1], Z = m0 * P[0][2] + m1 * P[1][2] + m2 * P[2][2];
+      const h = m0 * t.v[0][1] + m1 * t.v[1][1] + m2 * t.v[2][1];
+      if (clip && (h < clip[0] || h >= clip[1])) continue;
+      zbuf[k] = iz; tbuf[k] = face; obj[k] = id; wx[k] = X; wy[k] = Y; wz[k] = Z; ly[k] = h;
+    }
+  }
+}
+
+function splat(sx, sy, depth, radius, col, alpha, additive) {
+  const r = Math.max(.72, radius);
+  const x0 = Math.max(0, Math.floor(sx - r)), x1 = Math.min(W - 1, Math.ceil(sx + r));
+  const y0 = Math.max(0, Math.floor(sy - r)), y1 = Math.min(H - 1, Math.ceil(sy + r));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const ex = x + .5 - sx, ey = y + .5 - sy, q2 = (ex * ex + ey * ey) / (r * r);
+    if (q2 >= 1) continue;
+    const k = y * W + x;
+    const occ = zbuf[k] ? clamp((1 / zbuf[k] - depth) * 2.2 + .5) : 1;
+    const a = alpha * (1 - q2) * occ, i = k * 3;
+    if (additive) { hdr[i] += col[0] * a; hdr[i + 1] += col[1] * a; hdr[i + 2] += col[2] * a; }
+    else { hdr[i] = lerp(hdr[i], col[0], a); hdr[i + 1] = lerp(hdr[i + 1], col[1], a); hdr[i + 2] = lerp(hdr[i + 2], col[2], a); }
+  }
+}
+
+/* ---------- svemir ---------- */
+const NW = 128, NH = 256;
+const nebula = (() => {                           // bešavna maglica (ponavlja se po obje osi)
+  const tile = (x, y, f) => {
+    const u = x / NW, v = y / NH, a = noise(u * f, v * f * 2), b = noise(u * f - f, v * f * 2),
+      c = noise(u * f, v * f * 2 - f * 2), d = noise(u * f - f, v * f * 2 - f * 2);
+    return lerp(lerp(a, b, u), lerp(c, d, u), v);
+  };
+  const t = new Float32Array(NW * NH * 3);
+  for (let y = 0; y < NH; y++) for (let x = 0; x < NW; x++) {
+    const a = tile(x, y, 3) * .65 + tile(x, y, 7) * .25 + tile(x, y, 17) * .1;
+    const b = tile((x + 51) % NW, (y + 97) % NH, 4) * .7 + tile(x, y, 11) * .3;
+    const p = Math.pow(clamp((a - .42) * 2.6), 1.5), q = Math.pow(clamp((b - .5) * 2.8), 1.6), i = (y * NW + x) * 3;
+    t[i] = .018 + p * .17 + q * .015; t[i + 1] = .014 + p * .055 + q * .10; t[i + 2] = .042 + p * .26 + q * .18;
+  }
+  return t;
+})();
+const stars = (() => { const r = rng(31); return Array.from({ length: 130 }, () => ({ u: r() * 220 - 50, v: r() * 280 - 44, z: r(), p: r() * 6.3 })); })();
+const wrap = (v, n) => ((v % n) + n) % n;
+function drawSpace(s, travel, clock) {
+  // sve se pomiče suprotno od smjera leta (dolje-lijevo)
+  const dx = -Math.sin(s.lean), dy = Math.cos(s.lean);
+  const ox = Math.floor(travel * 5 * dx), oy = Math.floor(travel * 5 * dy);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (wrap(y - oy, NH) * NW + wrap(x - ox, NW)) * 3, k = (y * W + x) * 3;
+    hdr[k] = nebula[i]; hdr[k + 1] = nebula[i + 1]; hdr[k + 2] = nebula[i + 2];
+  }
+  for (const st of stars) {
+    const sp = 9 + st.z * st.z * 62;
+    const x = wrap(st.u + dx * travel * sp + 50, 220) - 50, y = wrap(st.v + dy * travel * sp + 44, 280) - 44;
+    const len = Math.max(1, Math.round(st.z * st.z * (s.speed - .5) * 6 + s.warp * 8 * st.z));
+    const b = (.22 + st.z * .75) * (.82 + .18 * Math.sin(clock * 3 + st.p));
+    for (let n = 0; n < len; n++) {
+      const px = Math.round(x - dx * n), py = Math.round(y - dy * n);
+      if (px < 0 || py < 0 || px >= W || py >= H) continue;
+      const k = (py * W + px) * 3, f = b * (1 - n / (len + 1));
+      hdr[k] += f * (1 - s.warp * .45); hdr[k + 1] += f; hdr[k + 2] += f * 1.1;
+    }
+  }
+  // planeti koji prolaze
+  planet(wrap(18 + travel * 4.2 * dx + 40, 200) - 40, wrap(30 + travel * 4.2 * dy + 60, 420) - 60, 17, [.85, .42, .25], false);
+  planet(wrap(112 + travel * 7 * dx + 40, 200) - 40, wrap(-150 + travel * 7 * dy + 60, 420) - 60, 11, [.25, .65, .62], true);
+}
+function planet(cx, cy, R, col, ringed) {
+  const L = norm([-.6, .55, .55]);
+  for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(H - 1, cy + R); y++)
+    for (let x = Math.max(0, Math.floor(cx - R * 1.9)); x <= Math.min(W - 1, cx + R * 1.9); x++) {
+      const nx = (x + .5 - cx) / R, ny = (cy - y - .5) / R, r2 = nx * nx + ny * ny, k = (y * W + x) * 3;
+      if (r2 < 1) {
+        const nz = Math.sqrt(1 - r2), d = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+        const band = .78 + .34 * noise(ny * 6 + noise(nx * 3, ny * 3), nx * 1.5);
+        for (let c = 0; c < 3; c++) hdr[k + c] = col[c] * band * (d * .72 + .04);
+      }
+      if (ringed) {
+        const a = nx * .94 + ny * .34, b = ny * .94 - nx * .34, q = Math.sqrt(a * a + b * b / .07);
+        if (q > 1.3 && q < 1.85 && (b < 0 || r2 >= 1)) { hdr[k] = .42; hdr[k + 1] = .46; hdr[k + 2] = .55; }
+      }
+    }
+}
+
+/* ---------- čestice ---------- */
+let parts = [];
+const R = Math.random;
+// koordinate u prostoru rakete (lokalne), osim za 'debris'
+function spawnConverge() {
+  const a = R() * 6.28, h = R() * 2 - 1, r = 3.2 + R() * 1.6, q = Math.sqrt(1 - h * h);
+  parts.push({ type: 'orb', from: [Math.cos(a) * q * r, h * r, Math.sin(a) * q * r], to: [(R() - .5) * .8, (R() - .5) * 3, (R() - .5) * .8], life: 0, max: .55 + R() * .4 });
+}
+function spawnSpark(at, n, col, v = 4) {
+  for (let i = 0; i < n; i++) {
+    const a = R() * 6.28, b = R() * 2 - 1, s = v * (.3 + R()), q = Math.sqrt(1 - b * b);
+    parts.push({ type: 'spark', p: [...at], v: [Math.cos(a) * q * s, b * s, Math.sin(a) * q * s], col, life: 0, max: .3 + R() * .6 });
+  }
+}
+function updateParts(dt) {
+  for (const p of parts) {
+    p.life += dt;
+    if (p.type === 'spark') for (let c = 0; c < 3; c++) { p.p[c] += p.v[c] * dt; p.v[c] *= Math.pow(.25, dt); }
+  }
+  parts = parts.filter(p => p.life < p.max);
+}
+
+/* ---------- mlazovi ---------- */
+function jet(xf, s, at, length, width, cyan, seed) {
+  if (length < .08) return;
+  for (let i = 0; i < 28; i++) {
+    const k = i / 27, wob = Math.sin(s.t * 40 - k * 9 + seed) * .06 * k;
+    const p = project(xf.pt([at[0] + wob, at[1] - length * k, at[2]]));
+    if (!p) continue;
+    const w = width * (1 - k * .82) * (1 + .1 * Math.sin(s.t * 55 - i + seed)) * FOC / p[2], d = p[2] - .15;
+    splat(p[0], p[1], d, w * 2, cyan ? [.12, .35, 1] : [1, .32, .06], .11 * (1 - k), true);
+    splat(p[0], p[1], d, w, cyan ? [.25, .78, 1] : [1, .62, .16], .36 * (1 - k * .8), true);
+    if (k < .55) splat(p[0], p[1], d, w * .55, cyan ? [.85, 1, 1] : [1, .95, .75], .5 * (1 - k), true);
+  }
+}
+
+/* ---------- sličica ---------- */
+const SUN = norm([-.55, .55, .62]);
+function render(s, travel, clock) {
+  cam = [0, 0, s.dist];
+  zbuf.fill(0); obj.fill(0);
+  drawSpace(s, travel, clock);
+
+  const xf = frameOf(s), scanning = s.t >= T.scan && s.t < T.scanEnd;
+  if (!s.upgraded) drawMesh(mk1, xf, 2, scanning ? [s.scanY, 99] : null);
+  if (s.t >= T.scan) drawMesh(mk2Hull, xf, 2, scanning ? [-99, s.scanY] : null);
+  const docked = [];
+  for (const md of modules) {
+    if (s.t < md.t0) continue;
+    const k = clamp((s.t - md.t0) / DOCK), away = Math.pow(1 - k, 3);
+    const off = mul(md.from, away);
+    drawMesh(md.mesh, { dir: xf.dir, pt: p => xf.pt(add(p, off)) }, 2);
+    if (k >= 1) docked.push(md);
+  }
+  if (s.calm < .5) for (const rk of rocks) {
+    const k = wrap(travel * .13 + rk.off, 1), along = lerp(11, -11, k);
+    const c = [rk.lane + Math.sin(s.lean) * along, Math.cos(s.lean) * along, rk.z];
+    const a = clock * rk.spin, ca = Math.cos(a), sa = Math.sin(a);
+    const dir = p => { const y = p[1] * ca - p[2] * sa, z = p[1] * sa + p[2] * ca; return [p[0] * ca - y * sa, p[0] * sa + y * ca, z]; };
+    drawMesh(rk.mesh, { dir, pt: p => add(dir(p), c) }, 1);
+  }
+
+  const glowE = smooth(T.charge + .2, T.scan, s.t) * (1 - smooth(T.scan, T.scan + .4, s.t));
+  const engineAt = xf.pt([0, s.upgraded ? -2.7 : -2.2, 0]);
+  const engCol = s.upgraded ? [.3, .75, 1] : [1, .6, .25];
+
+  for (let k = 0; k < N; k++) {
+    if (!obj[k]) continue;
+    const f = tbuf[k], m = f.mat, x = wx[k], y = wy[k], z = wz[k], h = ly[k], i = k * 3;
+    const n = f.n;
+    let cr = m.c[0], cg = m.c[1], cb = m.c[2];
+    if (m.rock) { const v = .7 + hash(Math.floor(x * 6), Math.floor(y * 6), Math.floor(z * 6)) * .55; cr *= v; cg *= v; cb *= v; }
+    else if (m.panels && (Math.abs(((h * 1.9 + 100) % 1) - .5) < .05)) { cr *= .72; cg *= .72; cb *= .78; }
+    const nd = Math.max(0, dot(n, SUN));
+    const rim = Math.pow(1 - clamp(n[2]), 2) * clamp(n[0] * .9 + .15);
+    const light = nd * .92 + .13 + m.self;
+    let r = cr * light, gg = cg * light, b = cb * (light + .03);
+    r += rim * .10; gg += rim * .28; b += rim * .62;
+    if (m.spec) {
+      const hx = SUN[0], hy = SUN[1], hz = SUN[2] + 1, il = 1 / Math.sqrt(hx * hx + hy * hy + hz * hz);
+      const q = Math.pow(Math.max(0, (n[0] * hx + n[1] * hy + n[2] * hz) * il), m.gloss) * m.spec;
+      r += q * .9; gg += q * .88; b += q * .8;
+    }
+    if (obj[k] === 2) {
+      const ex = engineAt[0] - x, ey = engineAt[1] - y, ez = engineAt[2] - z, d2 = ex * ex + ey * ey + ez * ez;
+      const e = s.thrust * 1.4 * Math.max(0, (n[0] * ex + n[1] * ey + n[2] * ez) / Math.sqrt(d2 + .01) * .8 + .2) / (1 + d2);
+      r += e * engCol[0]; gg += e * engCol[1]; b += e * engCol[2];
+      if (glowE > 0) {                         // energija pulsira po trupu
+        const w = glowE * (Math.sin(h * 5 - s.t * 16) > .55 ? .75 : .12);
+        r = lerp(r, .45, w); gg = lerp(gg, .95, w); b = lerp(b, 1, w);
+      }
+      if (scanning) {
+        const d = h - s.scanY;
+        if (Math.abs(d) < .13) { r = .85; gg = 1; b = 1; }
+        else if (d < 0 && d > -.85) {          // svježe isprintani dio svijetli i ima mrežu
+          const w = 1 + d / .85, grid = Math.abs(((h * 4 + 100) % 1) - .5) < .14 ? .9 : .35;
+          r = lerp(r, .25, w * grid); gg = lerp(gg, .85, w * grid); b = lerp(b, 1, w * grid);
+        }
+      }
+    }
+    hdr[i] = r; hdr[i + 1] = gg; hdr[i + 2] = b;
+  }
+
+  // pikselski obris
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const k = y * W + x;
+    if (obj[k]) continue;
+    if (obj[k - 1] || obj[k + 1] || obj[k - W] || obj[k + W]) { hdr[k * 3] *= .22; hdr[k * 3 + 1] *= .2; hdr[k * 3 + 2] *= .28; }
+  }
+
+  // motori
+  if (!s.upgraded) {
+    if (s.t < T.scan + .9) jet(xf, s, [0, -2.0, 0], 2.5 * s.thrust, .36, false, 0);
+  } else {
+    jet(xf, s, [0, -2.52, 0], (2.7 + s.warp * 1.2) * s.thrust, .42, true, 0);
+    docked.forEach(md => { const i = modules.indexOf(md); if (i < 2) jet(xf, s, [(i ? 1 : -1) * 1.38, -2.42, -.05], 2.0 * s.thrust, .25, true, 2 + i); });
+  }
+
+  // prsten skenera
+  if (scanning) {
+    for (let i = 0; i < 46; i++) {
+      const a = i / 46 * 6.283 + s.t * 3, rr = 1.55 + Math.sin(i * 3 + s.t * 11) * .05;
+      const p = project(xf.pt([Math.cos(a) * rr, s.scanY, Math.sin(a) * rr]));
+      if (p) { splat(p[0], p[1], p[2], 3.4, [.1, .45, 1], .2, true); splat(p[0], p[1], p[2], .9, [.6, 1, 1], .95, true); }
+    }
+    if (R() < .8) { const a = R() * 6.28; spawnSpark([Math.cos(a) * .85, s.scanY, Math.sin(a) * .85], 1, [.5, .95, 1], 2.5); }
+  }
+  // čestice
+  for (const p of parts) {
+    const k = p.life / p.max;
+    if (p.type === 'orb') {
+      for (let tail = 0; tail < 3; tail++) {
+        const q = Math.pow(clamp(k - tail * .055), 1.7), swirl = (1 - q) * 1.8, c = Math.cos(swirl), sn = Math.sin(swirl);
+        const v = [0, 1, 2].map(n => lerp(p.from[n], p.to[n], q));
+        const w = project(xf.pt([v[0] * c - v[2] * sn, v[1], v[0] * sn + v[2] * c]));
+        if (w) splat(w[0], w[1], w[2], tail ? .72 : 1.5, [.4, .95, 1], (1 - tail * .3) * smooth(0, .2, k), true);
+      }
+    } else {
+      const w = project(xf.pt(p.p));
+      if (w) splat(w[0], w[1], w[2] - .3, .8, p.col, (1 - k) * 1.3, true);
+    }
+  }
+  // modul u dolasku ostavlja trag, pri spajanju bljesne
+  modules.forEach((md, i) => {
+    const age = s.t - md.t0 - DOCK;
+    if (age > 0 && age < .35) {
+      const w = project(xf.pt([(i % 2 ? 1 : -1) * (i < 2 ? .95 : 1.7), i < 2 ? -.7 : -1.2, .4]));
+      if (w) splat(w[0], w[1], w[2] - 2, 6 + age * 40, [.65, .95, 1], .9 * (1 - age / .35), true);
+    }
+  });
+  const c = project(s.pos);
+  if (glowE > 0) splat(c[0], c[1], c[2] + .5, 30 + 4 * Math.sin(s.t * 20), [.12, .55, .9], .28 * glowE, true);
+  // bljesak i udarni val
+  const fa = s.t - T.flash;
+  if (fa > -.15 && fa < 1.1) {
+    const amp = fa < 0 ? 1 + fa / .15 : Math.exp(-fa * 6);
+    splat(c[0], c[1], 0, 130, [.75, .93, 1], amp * 1.5, true);
+    if (fa > 0) {
+      const rad = fa * 120;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const d = Math.abs(Math.hypot(x - c[0], y - c[1]) - rad);
+        if (d < 3) { const a = (1 - d / 3) * (1 - fa / 1.1), k = (y * W + x) * 3; hdr[k] += a * .35; hdr[k + 1] += a * .85; hdr[k + 2] += a; }
+      }
+    }
+  }
+  post();
+  hud(s);
+}
+
+/* ---------- bloom, paleta, dithering ---------- */
+const BW = W >> 1, BH = H >> 1;
+const bA = new Float32Array(BW * BH * 3), bB = new Float32Array(BW * BH * 3);
+function blur(src, dst, len, step, lines, stride, rad) {
+  for (let line = 0; line < lines; line++) for (let c = 0; c < 3; c++) {
+    const base = line * stride + c;
+    let sum = 0;
+    for (let i = -rad; i <= rad; i++) sum += src[base + clamp(i, 0, len - 1) * step];
+    for (let i = 0; i < len; i++) {
+      dst[base + i * step] = sum / (2 * rad + 1);
+      sum += src[base + Math.min(len - 1, i + rad + 1) * step] - src[base + Math.max(0, i - rad) * step];
+    }
+  }
+}
+const PALETTE = ['#05040a','#0c0a1c','#171433','#261f4d','#3d2d6b','#5e3d85','#8c4f9c',
+  '#102a4c','#1c3f78','#2a63b0','#3f8fd0','#6fc3e0','#b6f0ff','#ffffff',
+  '#2d2d38','#4a4c5e','#74778a','#a3a6b4','#d0d2da',
+  '#4a1020','#8a1f2c','#cf3b34','#ff6a45',
+  '#38200c','#66400e','#9c6812','#d0981e','#f3c53a','#ffe88c',
+  '#ff8a2a','#ffd9a8','#573527','#8a5636','#c2824a','#1f5f62','#35978c','#6fd6b0']
+  .map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+const LUT = new Uint8Array(32768);
+for (let i = 0; i < 32768; i++) {
+  const r = (i >> 10) * 255 / 31, gr = ((i >> 5) & 31) * 255 / 31, b = (i & 31) * 255 / 31;
+  let best = 1e12;
+  PALETTE.forEach((c, n) => {
+    const d = 3 * (c[0] - r) ** 2 + 4 * (c[1] - gr) ** 2 + 2 * (c[2] - b) ** 2;
+    if (d < best) { best = d; LUT[i] = n; }
+  });
+}
+const image = g.createImageData(W, H), rgb = [0, 0, 0];
+function post() {
+  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) for (let c = 0; c < 3; c++) {
+    const k = ((y * 2) * W + x * 2) * 3 + c;
+    bA[(y * BW + x) * 3 + c] = Math.max(0, (hdr[k] + hdr[k + 3] + hdr[k + W * 3] + hdr[k + W * 3 + 3]) / 4 - .75);
+  }
+  for (let pass = 0; pass < 2; pass++) { blur(bA, bB, BW, 3, BH, BW * 3, 2); blur(bB, bA, BH, BW * 3, BW, 3, 2); }
+  const d = image.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = y * W + x, b = ((y >> 1) * BW + (x >> 1)) * 3, dither = BAYER[((y & 3) << 2) | (x & 3)];
+    for (let c = 0; c < 3; c++) {
+      let v = hdr[k * 3 + c] + bA[b + c] * .75;
+      if (v > .75) v = .75 + .25 * (1 - Math.exp(-(v - .75) / .4));
+      rgb[c] = Math.round(clamp(v + dither * (.03 + .06 * Math.min(1, v * 2))) * 31);
+    }
+    const col = PALETTE[LUT[(rgb[0] << 10) | (rgb[1] << 5) | rgb[2]]];
+    d[k * 4] = col[0]; d[k * 4 + 1] = col[1]; d[k * 4 + 2] = col[2]; d[k * 4 + 3] = 255;
+  }
+  g.putImageData(image, 0, 0);
+}
+
+/* ---------- pikselski natpisi ---------- */
+const FONT = { A:'010101111101101', D:'110101101101110', G:'011100101101011', I:'111010010010111', J:'001001001101010',
+  K:'101101110101101', M:'101111111101101', N:'110101101101101', O:'010101101101010', P:'110101110100100', R:'110101110101101',
+  W:'101101111111101', '0':'111101101101111', '1':'010110010010111', '2':'110001010100111', '3':'110001010001110',
+  '4':'101101111001001', '5':'111100110001110', '6':'011100111101111', '7':'111001010010010', '8':'111101111101111',
+  '9':'111101111001110', '%':'101001010100101', '!':'010010010000010' };
+function text(str, x, y, color, scale = 1) {
+  const draw = (ox, oy, c) => {
+    g.fillStyle = c;
+    [...str].forEach((ch, n) => { const f = FONT[ch]; if (!f) return;
+      for (let i = 0; i < 15; i++) if (f[i] === '1') g.fillRect(x + ox + (n * 4 + i % 3) * scale, y + oy + (i / 3 | 0) * scale, scale, scale); });
+  };
+  draw(1, 1, '#05040a'); draw(0, 0, color);
+}
+const widthOf = (str, scale = 1) => (str.length * 4 - 1) * scale;
+function hud(s) {
+  const done = s.t >= T.flash;
+  text(done ? 'MK II' : 'MK I', 5, 5, done ? '#ffe88c' : '#d0d2da');
+  // snaga rakete u crticama
+  const power = 2 + Math.round(6 * smooth(T.scan, T.flash, s.t));
+  for (let i = 0; i < 8; i++) { g.fillStyle = i < power ? (done ? '#f3c53a' : '#6fc3e0') : '#261f4d'; g.fillRect(5 + i * 4, 13, 3, 3); }
+  if (s.t >= T.charge && s.t < T.flash) {
+    const pct = Math.floor(100 * clamp((s.t - T.charge) / (T.flash - T.charge)));
+    const label = 'NADOGRADNJA';
+    if (Math.floor(s.t * 3) % 4) text(label, (W - widthOf(label)) >> 1, 170, '#b6f0ff');
+    g.fillStyle = '#05040a'; g.fillRect(19, 178, 82, 7);
+    g.fillStyle = '#261f4d'; g.fillRect(20, 179, 80, 5);
+    g.fillStyle = '#6fc3e0'; g.fillRect(20, 179, Math.round(.8 * pct), 5);
+    g.fillStyle = '#b6f0ff'; g.fillRect(20, 179, Math.round(.8 * pct), 1);
+    text(pct + '%', 96 - widthOf(pct + '%') + 19, 5, '#b6f0ff');
+  }
+  if (s.t > T.flash + .15 && s.t < T.flash + 2.3) text('MK II!', (W - widthOf('MK II!', 2)) >> 1, 164, '#ffe88c', 2);
+}
+
+/* ---------- glavna petlja ---------- */
+let t = 0, clock = 0, travel = 0, last = null, acc = 0, frozen = false, flags = new Set();
+function replay() { t = 0; clock = 0; travel = 0; parts = []; flags = new Set(); frozen = false; acc = 0; }
+function once(key, cond, fn) { if (cond && !flags.has(key)) { flags.add(key); fn(); } }
+function step(dt) {
+  t += dt; clock += dt;
+  const s = state(t);
+  travel += s.speed * dt;
+  if (t > T.charge && t < T.scan + .3) { acc += dt * 55 * smooth(T.charge, T.charge + .6, t); while (acc >= 1) { acc--; spawnConverge(); } }
+  once('scan', t >= T.scan, () => spawnSpark([0, -1.6, .5], 40, [.6, .95, 1], 5));
+  // pri nadogradnji otpadaju stare peraje u iskrama
+  once('shed', t >= T.scan + .35, () => { for (const x of [-1.1, 1.1]) spawnSpark([x, -1.4, 0], 26, [1, .45, .25], 5); });
+  modules.forEach((m, i) => once('dock' + i, t >= m.t0 + DOCK, () => spawnSpark([(i % 2 ? 1 : -1) * (i < 2 ? .9 : 1.7), i < 2 ? -.7 : -1.2, .4], 18, [1, .85, .4], 4)));
+  once('flash', t >= T.flash, () => { spawnSpark([0, 0, .6], 70, [1, .9, .5], 9); spawnSpark([0, 0, .6], 50, [.55, .95, 1], 7); });
+  updateParts(dt);
+}
+function show() {
+  render(state(t), travel, clock);
+  const label = t < T.charge ? 'Let kroz svemir…' : t < T.scan ? 'Skupljam energiju…' : t < T.scanEnd ? 'Nadograđujem trup…'
+    : t < T.flash ? 'Spajam module…' : t < T.warp + .5 ? 'Nadogradnja gotova!' : 'MK II · puna brzina ✔';
+  if (statusEl.textContent !== label) statusEl.textContent = label;
+}
+function frame(now) {
+  let dt = last === null ? 0 : Math.min(.25, (now - last) / 1000);
+  last = now;
+  if (!frozen) {
+    for (; dt > .034; dt -= .033) step(.033);
+    step(dt); show();
+  }
+  requestAnimationFrame(frame);
+}
+function fit() {
+  const dpr = window.devicePixelRatio || 1;
+  const k = Math.max(1, Math.floor(Math.min((innerWidth - 16) * dpr / W, (innerHeight - 72) * dpr / H)));
+  cv.style.width = W * k / dpr + 'px';
+  cv.style.height = H * k / dpr + 'px';
+}
+addEventListener('resize', fit); fit();
+document.getElementById('replay').addEventListener('click', replay);
+cv.addEventListener('click', replay);
+addEventListener('keydown', e => {
+  if (e.key === 'r' || e.key === 'R' || (e.key === ' ' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); replay(); }
+});
+// ?t=7 zamrzne prizor u zadanom trenutku
+function seek(to) { replay(); for (let i = 0, n = Math.round(to * 60); i < n; i++) step(1 / 60); frozen = true; show(); }
+const q = new URLSearchParams(location.search).get('t');
+if (q !== null) seek(Number(q) || 0); else show();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

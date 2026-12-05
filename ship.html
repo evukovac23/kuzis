@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brodić slijeće · HD pixel sprite 3D</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #07070a; color: #b9b2a6;
+    font: 13px/1.4 ui-monospace, Consolas, monospace; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; overflow: hidden; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; cursor: pointer;
+    box-shadow: 0 0 0 1px #2a2722, 0 18px 50px #000c; }
+  .bar { display: flex; gap: 14px; align-items: center; }
+  button { font: inherit; color: #1b1206; background: #e3ad3f; border: 0; padding: 8px 16px; cursor: pointer;
+    box-shadow: inset 0 -3px 0 #9a6a1c, inset 0 2px 0 #ffd981; }
+  button:hover { background: #f0bd52; }
+  button:focus-visible { outline: 2px solid #fff3d6; outline-offset: 2px; }
+  #status { min-width: 15ch; }
+</style>
+</head>
+<body>
+<canvas id="c" width="120" height="192" aria-label="3D pixel-art lunarni modul koji slijeće na Mjesec"></canvas>
+<div class="bar">
+  <button id="replay">↻ Ponovi slijetanje</button>
+  <span id="status">Prilazim…</span>
+</div>
+
+<script>
+"use strict";
+/* Mali softverski 3D renderer u niskoj rezoluciji: pravi trokuti, z-buffer,
+   sjene, svjetlo motora i bloom, pa povećanje bez zaglađivanja. */
+const W = 120, H = 192, N = W * H;
+const FOC = 255;                         // žarišna duljina u pikselima
+
+const cv = document.getElementById('c');
+const g = cv.getContext('2d');
+const statusEl = document.getElementById('status');
+
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v => (v + .5) / 16 - .5);
+// cjelobrojni hash (puno brži od varijante sa sinusom)
+const hash = (a, b, c = 0) => {
+  let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+function noise(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j;
+  const su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v);
+  return lerp(lerp(hash(i, j), hash(i + 1, j), su), lerp(hash(i, j + 1), hash(i + 1, j + 1), su), sv);
+}
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => mul(a, 1 / (Math.sqrt(dot(a, a)) || 1));
+
+/* ---------- materijali ---------- */
+// boja (linearna, 0..1), sjaj, jačina odsjaja
+const MATS = {
+  white:  { c: [.78, .80, .86], gloss: 14, spec: .16, self: .06 },
+  grey:   { c: [.52, .52, .55], gloss: 10, spec: .25, self: .07 },
+  dark:   { c: [.055, .055, .07], gloss: 40, spec: .5 },
+  gold:   { c: [.78, .52, .11], gloss: 18, spec: .95, foil: true },
+  strut:  { c: [.80, .57, .17], gloss: 22, spec: .7 },
+  pad:    { c: [.68, .66, .62], gloss: 8, spec: .2 },
+  nozzle: { c: [.15, .13, .13], gloss: 26, spec: .6 },
+  glass:  { c: [.16, .40, .62], gloss: 30, spec: .7, self: .6 },
+  lamp:   { c: [1, 1, 1], gloss: 1, spec: 0, glow: 1.5 },
+  ground: { c: [.40, .38, .36], gloss: 1, spec: 0, ground: true },
+  rock:   { c: [.30, .285, .275], gloss: 1, spec: 0, rock: true },
+};
+
+/* ---------- geometrija ---------- */
+function tri(m, a, b, c, mat, inside) {
+  let n = norm(cross(sub(b, a), sub(c, a)));
+  const mid = mul(add(add(a, b), c), 1 / 3);
+  if (inside && dot(n, sub(mid, inside)) < 0) n = mul(n, -1);
+  m.push({ v: [a, b, c], n, mat: MATS[mat] });
+}
+const quad = (m, a, b, c, d, mat, inside) => { tri(m, a, b, c, mat, inside); tri(m, a, c, d, mat, inside); };
+// konveksno tijelo između dva jednaka broja vrhova (prizma, stožac, kvadar)
+function loft(m, A, B, mat, capMat = mat) {
+  const all = A.concat(B), mid = mul(all.reduce(add, [0, 0, 0]), 1 / all.length), n = A.length;
+  for (let i = 0; i < n; i++) quad(m, A[i], A[(i + 1) % n], B[(i + 1) % n], B[i], mat, mid);
+  for (let i = 1; i < n - 1; i++) { tri(m, A[0], A[i], A[i + 1], capMat, mid); tri(m, B[0], B[i], B[i + 1], capMat, mid); }
+}
+function box(m, cx, cy, cz, sx, sy, sz, mat, yaw = 0) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const ring = y => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, k]) => {
+    const x = i * sx / 2, z = k * sz / 2; return [cx + x * c + z * s, cy + y, cz - x * s + z * c];
+  });
+  loft(m, ring(-sy / 2), ring(sy / 2), mat);
+}
+// prizma/krnji stožac između točaka p i q s polumjerima r0, r1
+function tube(m, p, q, r0, r1, sides, mat, capMat, phase = 0) {
+  const fat = r => r < .1 ? Math.max(r * 1.35, .034) : r;     // tanke šipke moraju pokriti barem jedan piksel
+  r0 = fat(r0); r1 = fat(r1);
+  const d = norm(sub(q, p));
+  const u = norm(cross(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(d, u);
+  const ring = (o, r) => Array.from({ length: sides }, (_, i) => {
+    const a = i / sides * Math.PI * 2 + phase; return add(o, add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r)));
+  });
+  loft(m, ring(p, r0), ring(q, r1), mat, capMat);
+}
+
+/* ---------- lunarni modul (stopala na y = 0, prednja strana prema +z) ---------- */
+function buildLander(squat) {
+  const body = [], legs = [];
+  const dy = -squat;
+  const oct = (y, r) => Array.from({ length: 8 }, (_, i) => { const a = (i + .5) / 8 * Math.PI * 2; return [Math.sin(a) * r, y + dy, Math.cos(a) * r]; });
+  // donji stupanj: zlatna folija
+  loft(body, oct(.82, 1.08), oct(.94, 1.2), 'gold');
+  loft(body, oct(.94, 1.2), oct(1.74, 1.2), 'gold');
+  loft(body, oct(1.74, 1.2), oct(1.84, 1.08), 'strut', 'grey');
+  box(body, .04, 1.31 + dy, 1.12, .58, .60, .08, 'strut');
+  box(body, .04, 1.31 + dy, 1.15, .46, .48, .08, 'dark');
+  box(body, -.84, 1.36 + dy, .84, .42, .40, .08, 'nozzle', -Math.PI / 4);
+  box(body, 0, 1.87 + dy, 0, 1.7, .07, 1.7, 'grey', Math.PI / 4);
+  // mlaznica
+  tube(body, [0, .84 + dy, 0], [0, .46 + dy, 0], .24, .46, 10, 'nozzle', 'dark');
+  // gornji stupanj
+  box(body, -.12, 2.34 + dy, -.12, 1.34, .88, 1.2, 'white');
+  box(body, -.12, 2.86 + dy, -.2, .98, .20, .92, 'grey');
+  tube(body, [.44, 2.46 + dy, -.38], [.44, 2.46 + dy, .72], .64, .64, 8, 'white', 'white', .39);
+  tube(body, [.44, 2.46 + dy, .72], [.44, 2.46 + dy, .92], .64, .44, 8, 'white', 'white', .39);
+  // trokutasti prozori i otvor kabine
+  for (const k of [-1, 1]) {
+    const wp = (x, y, z = .95) => [.44 + k * x, y + dy, z];
+    tri(body, wp(.03, 2.82, .935), wp(.49, 2.82, .935), wp(.42, 2.43, .935), 'dark', [.44, 2.5, 0]);
+    tri(body, wp(.09, 2.77), wp(.43, 2.77), wp(.39, 2.52), 'glass', [.44, 2.5, 0]);
+  }
+  box(body, .44, 2.21 + dy, .93, .34, .30, .04, 'grey');
+  box(body, .53, 2.21 + dy, .955, .06, .06, .03, 'strut');
+  box(body, .44, 1.99 + dy, 1.00, .46, .07, .26, 'white');
+  box(body, -.99, 2.36 + dy, -.08, .50, .66, .74, 'grey');
+  box(body, -.93, 2.80 + dy, -.08, .30, .24, .46, 'white');
+  tube(body, [-1.24, 2.12 + dy, .02], [-1.24, 2.62 + dy, .02], .17, .17, 8, 'white');
+  box(body, -.34, 2.48 + dy, .52, .40, .34, .10, 'white');
+  box(body, -.34, 2.49 + dy, .58, .18, .13, .04, 'dark');
+  // RCS potisnici
+  for (const [x, z] of [[-.88, .62], [1.08, -.46], [-.72, -.74]]) {
+    tube(body, [x * .72, 2.5 + dy, z * .72], [x, 2.5 + dy, z], .035, .035, 4, 'grey');
+    box(body, x, 2.5 + dy, z, .15, .15, .15, 'nozzle');
+    tube(body, [x, 2.57 + dy, z], [x, 2.74 + dy, z], .035, .08, 6, 'grey');
+  }
+  // antene
+  tube(body, [.04, 2.92 + dy, -.2], [.04, 3.52 + dy, -.2], .028, .02, 4, 'grey');
+  box(body, .04, 3.55 + dy, -.2, .10, .10, .10, 'lamp');
+  tube(body, [.20, 2.92 + dy, -.2], [.34, 3.30 + dy, -.2], .022, .018, 4, 'grey');
+  box(body, .36, 3.34 + dy, -.2, .075, .075, .075, 'lamp');
+  tube(body, [-.5, 2.9 + dy, -.45], [-.72, 3.18 + dy, -.5], .02, .02, 4, 'grey');
+  tube(body, [-.74, 3.19 + dy, -.51], [-.80, 3.27 + dy, -.47], .24, .20, 10, 'white', 'grey');
+  // četiri noge
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4, ox = Math.sin(a), oz = Math.cos(a), tx = oz, tz = -ox;
+    const at = (r, y, side = 0) => [ox * r + tx * side, y, oz * r + tz * side];
+    const knee = at(1.62, .96 - squat * .65);
+    tube(legs, at(1.10, 1.66 + dy), knee, .075, .068, 5, 'strut');
+    tube(legs, knee, at(2.12, .10), .052, .045, 5, 'strut');
+    tube(legs, at(1.04, .98 + dy, .44), knee, .033, .033, 4, 'strut');
+    tube(legs, at(1.04, .98 + dy, -.44), knee, .033, .033, 4, 'strut');
+    tube(legs, at(1.10, 1.70 + dy, .30), at(1.80, .66 - squat * .5), .022, .022, 4, 'strut');
+    tube(legs, at(1.10, 1.70 + dy, -.30), at(1.80, .66 - squat * .5), .022, .022, 4, 'strut');
+    tube(legs, at(2.12, 0), at(2.12, .10), .31, .22, 9, 'pad');
+  }
+  // ljestve na prednjoj desnoj nozi
+  {
+    const a = Math.PI / 4, ox = Math.sin(a), oz = Math.cos(a), tx = oz, tz = -ox;
+    const p = (k, side) => { const r = lerp(1.33, 2.02, k); return [ox * r + tx * side, lerp(1.72 + dy, .46, k), oz * r + tz * side]; };
+    for (const s of [-.15, .15]) tube(legs, p(0, s), p(1, s), .018, .018, 4, 'grey');
+    for (let k = .08; k < 1; k += .15) tube(legs, p(k, -.15), p(k, .15), .016, .016, 4, 'grey');
+    box(body, ox * 1.28, 1.84 + dy, oz * 1.28, .40, .06, .36, 'strut', a);
+  }
+  return body.concat(legs);
+}
+
+/* ---------- teren ---------- */
+const CRATERS = [[-4.6, 1.8, 1.5], [4.9, -.6, 1.9], [3.1, 4.6, .8], [-2.9, 5.4, .55], [-7, -7, 3], [8, -9, 2.6], [1.5, -10, 1.7]];
+function height(x, z) {
+  const r = Math.hypot(x, z);
+  let h = (noise(x * .55, z * .55) - .5) * .34 + (noise(x * 1.7 + 9, z * 1.7) - .5) * .09;
+  h *= smooth(1.2, 3.6, r);
+  for (const [cx, cz, cr] of CRATERS) {
+    const q = Math.hypot(x - cx, z - cz) / cr;
+    if (q < 1.6) h += q < 1 ? -(1 - q * q) * cr * .22 + q * q * q * cr * .075 : cr * .075 * Math.pow(1 - (q - 1) / .6, 2);
+  }
+  h += smooth(9, 22, -z) * (noise(x * .22 + 3, z * .22) * 2.2 - .3);
+  return h;
+}
+function buildWorld() {
+  const m = [];
+  const xs = [], zs = [];
+  for (let x = -22; x <= 22.01; x += Math.abs(x) < 8 ? .5 : 1.4) xs.push(x);
+  for (let z = -26; z <= 14.01; z += z > -8 ? .5 : 1.4) zs.push(z);
+  const P = (x, z) => [x, height(x, z), z];
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
+    const a = P(xs[i], zs[j]), b = P(xs[i + 1], zs[j]), c = P(xs[i + 1], zs[j + 1]), d = P(xs[i], zs[j + 1]);
+    tri(m, a, b, c, 'ground', [a[0], -50, a[2]]); tri(m, a, c, d, 'ground', [a[0], -50, a[2]]);
+  }
+  const r = rng(4211);
+  const rock = (x, z, w, h, d) => {
+    const y = height(x, z) - .08, yaw = r() * 3, c = Math.cos(yaw), s = Math.sin(yaw);
+    const ring = (k, yy) => [[-1, -1], [1, -1], [1.15, .3], [.4, 1], [-1, .8]].map(([i, j]) => {
+      const px = i * w / 2 * k * (.8 + r() * .35), pz = j * d / 2 * k * (.8 + r() * .35);
+      return [x + px * c + pz * s, y + yy * (.8 + r() * .35), z - px * s + pz * c];
+    });
+    loft(m, ring(1, 0), ring(.62, h), 'rock');
+  };
+  // stjenoviti grebeni u pozadini
+  for (const [x, z, n, hh] of [[-6.4, -6.5, 12, 2.5], [-9, -2, 5, 1.8], [6.8, -7.5, 11, 2.2], [9, -3, 4, 1.4], [-1, -15, 10, 2.4], [4, -19, 8, 3.2], [-12, -15, 8, 3.6], [13, -14, 7, 3.4]])
+    for (let i = 0; i < n; i++) rock(x + (r() - .5) * 4.2, z + (r() - .5) * 3, .5 + r() * 1.5, .25 + r() * r() * hh, .5 + r() * 1.3);
+  // sitno kamenje
+  for (let i = 0; i < 120; i++) {
+    const x = (r() - .5) * 20, z = r() * 18 - 10;
+    if (Math.hypot(x, z) < 2.9) continue;
+    const s = .06 + r() * r() * r() * .5;
+    rock(x, z, s, s * .65, s);
+  }
+  return m;
+}
+const world = buildWorld();
+
+const landerCache = new Map();
+function landerMesh(squat) {
+  const k = Math.round(squat * 60) / 60;
+  let m = landerCache.get(k);
+  if (!m) landerCache.set(k, m = buildLander(k));
+  return m;
+}
+
+/* ---------- rasterizacija ---------- */
+const zbuf = new Float32Array(N), tbuf = new Array(N), obj = new Uint8Array(N);
+const wx = new Float32Array(N), wy = new Float32Array(N), wz = new Float32Array(N);
+const hdr = new Float32Array(N * 3);
+
+function fillTri(a, b, c, w, h, emit) {
+  const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  if (Math.abs(area) < 1e-6) return;
+  const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))), x1 = Math.min(w - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+  const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))), y1 = Math.min(h - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+  const inv = 1 / area;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const px = x + .5, py = y + .5;
+    const l0 = ((b[0] - px) * (c[1] - py) - (b[1] - py) * (c[0] - px)) * inv;
+    const l1 = ((c[0] - px) * (a[1] - py) - (c[1] - py) * (a[0] - px)) * inv;
+    const l2 = 1 - l0 - l1;
+    if (l0 < -1e-5 || l1 < -1e-5 || l2 < -1e-5) continue;
+    emit(y * w + x, l0, l1, l2);
+  }
+}
+
+let cam;
+function setCamera(pos, target) {
+  const f = norm(sub(target, pos)), r = norm(cross(f, [0, 1, 0])), u = cross(r, f);
+  cam = { pos, f, r, u };
+}
+const toView = p => { const d = sub(p, cam.pos); return [dot(d, cam.r), dot(d, cam.u), dot(d, cam.f)]; };
+const NEAR = .5;
+function project(p) { const v = toView(p); return v[2] < NEAR ? null : [W / 2 + FOC * v[0] / v[2], H / 2 - FOC * v[1] / v[2], v[2]]; }
+
+function drawMesh(mesh, off, id) {
+  for (const t of mesh) {
+    const P = id === 2 ? t.v.map(p => add(p, off)) : t.v;
+    if (dot(t.n, sub(P[0], cam.pos)) >= 0) continue;            // stražnje plohe
+    let poly = P.map(p => ({ v: toView(p), p }));
+    if (poly.some(q => q.v[2] < NEAR)) {                         // rezanje na bliskoj ravnini
+      const out = [];
+      poly.forEach((a, i) => {
+        const b = poly[(i + 1) % poly.length], ain = a.v[2] >= NEAR, bin = b.v[2] >= NEAR;
+        if (ain) out.push(a);
+        if (ain !== bin) { const k = (NEAR - a.v[2]) / (b.v[2] - a.v[2]);
+          out.push({ v: a.v.map((c, n) => lerp(c, b.v[n], k)), p: a.p.map((c, n) => lerp(c, b.p[n], k)) }); }
+      });
+      poly = out;
+    }
+    if (poly.length < 3) continue;
+    const s = poly.map(q => { const iz = 1 / q.v[2]; return [W / 2 + FOC * q.v[0] * iz, H / 2 - FOC * q.v[1] * iz, iz, q.p[0] * iz, q.p[1] * iz, q.p[2] * iz]; });
+    for (let i = 1; i < s.length - 1; i++) {
+      const a = s[0], b = s[i], c = s[i + 1];
+      fillTri(a, b, c, W, H, (k, l0, l1, l2) => {
+        const iz = l0 * a[2] + l1 * b[2] + l2 * c[2];
+        if (iz <= zbuf[k]) return;
+        zbuf[k] = iz; tbuf[k] = t; obj[k] = id;
+        wx[k] = (l0 * a[3] + l1 * b[3] + l2 * c[3]) / iz;
+        wy[k] = (l0 * a[4] + l1 * b[4] + l2 * c[4]) / iz;
+        wz[k] = (l0 * a[5] + l1 * b[5] + l2 * c[5]) / iz;
+      });
+    }
+  }
+}
+
+/* ---------- mapa sjena od Sunca ---------- */
+const SUN = norm([.55, .72, .48]);
+const SU = norm(cross(SUN, [0, 1, 0])), SV = cross(SU, SUN);
+const SM = 256, SPAN = 20;
+const shadowStatic = new Float32Array(SM * SM).fill(-1e9), shadow = new Float32Array(SM * SM);
+const toSun = p => [(dot(p, SU) / SPAN + .5) * SM, (dot(p, SV) / SPAN + .5) * SM, dot(p, SUN)];
+function drawShadow(map, mesh, off, skipGround) {
+  for (const t of mesh) {
+    if (skipGround && t.mat.ground) continue;
+    const [a, b, c] = t.v.map(p => toSun(add(p, off)));
+    fillTri(a, b, c, SM, SM, (k, l0, l1, l2) => { const d = l0 * a[2] + l1 * b[2] + l2 * c[2]; if (d > map[k]) map[k] = d; });
+  }
+}
+drawShadow(shadowStatic, world, [0, 0, 0], true);
+function lit(x, y, z) {
+  const u = ((x * SU[0] + y * SU[1] + z * SU[2]) / SPAN + .5) * SM, v = ((x * SV[0] + y * SV[1] + z * SV[2]) / SPAN + .5) * SM;
+  const d = x * SUN[0] + y * SUN[1] + z * SUN[2] + .09;
+  let s = 0;
+  for (let n = 0; n < 4; n++) {
+    const a = (u + (n & 1 ? .6 : -.6)) | 0, b = (v + (n & 2 ? .6 : -.6)) | 0;
+    if (a < 0 || b < 0 || a >= SM || b >= SM || shadow[b * SM + a] <= d) s += .25;
+  }
+  return s;
+}
+
+/* ---------- vremenska linija ---------- */
+const T_TOUCH = 6.4;
+function state(t) {
+  const k = clamp(t / T_TOUCH);
+  const alt = t >= T_TOUCH ? 0 : 5.4 * Math.pow(1 - k, 1.7) + .16 * Math.sin(k * Math.PI) * (1 - k);
+  const since = t - T_TOUCH, air = since < 0;
+  const flick = .93 + .05 * Math.sin(t * 47) + .04 * Math.sin(t * 83 + 1);
+  const thrust = (air ? lerp(.72, 1, smooth(2.4, 5, t)) : .85 * (1 - smooth(0, .7, since))) * flick;
+  const squat = air ? 0 : Math.max(-.02, .17 * Math.exp(-since * 3.6) * Math.sin(since * 10) + .06 * smooth(0, .5, since));
+  const swayX = air ? Math.sin(t * 1.5) * .28 * Math.pow(1 - k, 1.1) : 0;
+  const shake = !air && since < .4 ? (1 - since / .4) * Math.sin(since * 70) * .05 : 0;
+  // kamera: polagani obilazak i približavanje, u mirovanju lagano njihanje
+  const orbit = lerp(-.44, .20, smooth(0, 8.5, t)) + Math.sin(Math.max(0, t - 8.5) * .22) * .3;
+  const dist = lerp(15.2, 13.1, smooth(0, 7.5, t));
+  const camY = lerp(4.5, 3.7, smooth(0, 7, t));
+  return { t, alt, since, air, thrust, squat, swayX, shake, orbit, dist, camY, look: lerp(1.55, .72, smooth(.5, 6, t)) };
+}
+
+/* ---------- čestice prašine ---------- */
+let parts = [];
+const R = Math.random;
+function spawnDust(power, ring) {
+  const a = R() * Math.PI * 2, r = ring + R() * .8, v = (1.6 + R() * 3.4) * power;
+  parts.push({ x: Math.sin(a) * r, y: .06 + R() * .12, z: Math.cos(a) * r, vx: Math.sin(a) * v, vy: R() * .55 * power, vz: Math.cos(a) * v,
+    r: .13 + R() * .26, life: 0, max: .7 + R() * 1.6, a: .34 + R() * .32, spark: false });
+}
+function spawnSpark() {
+  const a = R() * Math.PI * 2, v = 2 + R() * 4;
+  parts.push({ x: Math.sin(a) * .4, y: .1, z: Math.cos(a) * .4, vx: Math.sin(a) * v, vy: 1 + R() * 2.4, vz: Math.cos(a) * v, r: 0, life: 0, max: .35 + R() * .6, a: 1, spark: true });
+}
+function updateParts(dt) {
+  for (const p of parts) {
+    p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    if (p.spark) { p.vy -= 3.2 * dt; if (p.y < .02) { p.y = .02; p.vy *= -.3; } }
+    else { const d = Math.pow(.28, dt); p.vx *= d; p.vz *= d; p.vy = p.vy * d + .08 * dt; p.r += dt * .34; }
+  }
+  parts = parts.filter(p => p.life < p.max);
+}
+
+/* ---------- pomoćno crtanje u HDR međuspremnik ---------- */
+// mekana mrlja s provjerom dubine; zbrajanje svjetla ili miješanje
+function splat(sx, sy, depth, radius, col, alpha, additive) {
+  const r = Math.max(.72, radius);
+  const x0 = Math.max(0, Math.floor(sx - r)), x1 = Math.min(W - 1, Math.ceil(sx + r));
+  const y0 = Math.max(0, Math.floor(sy - r)), y1 = Math.min(H - 1, Math.ceil(sy + r));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const ex = x + .5 - sx, ey = y + .5 - sy, q2 = (ex * ex + ey * ey) / (r * r);
+    if (q2 >= 1) continue;
+    const k = y * W + x;
+    const occ = zbuf[k] ? clamp((1 / zbuf[k] - depth) * 2.2 + .5) : 1;
+    const a = alpha * (1 - q2) * occ, i = k * 3;
+    if (additive) { hdr[i] += col[0] * a; hdr[i + 1] += col[1] * a; hdr[i + 2] += col[2] * a; }
+    else { hdr[i] = lerp(hdr[i], col[0], a); hdr[i + 1] = lerp(hdr[i + 1], col[1], a); hdr[i + 2] = lerp(hdr[i + 2], col[2], a); }
+  }
+}
+function drawFlame(s) {
+  if (s.thrust < .02) return;
+  const top = s.alt + .50 - s.squat, full = 1.75 * s.thrust, len = Math.min(full, top + .02);
+  const STEPS = 34;
+  for (let i = 0; i < STEPS; i++) {
+    const k = i / (STEPS - 1);
+    const p = project([s.swayX + Math.sin(s.t * 40 - k * 9) * .035 * k, top - len * k, 0]);
+    if (!p) continue;
+    const q = k * len / full;
+    const w = (.23 * (1 - q * .8) + .02 * Math.sin(s.t * 55 - i)) * FOC / p[2];
+    const d = p[2] - .1;
+    splat(p[0], p[1], d, w * 2.1, [1, .42, .10], .12 * (1 - q) * s.thrust, true);
+    splat(p[0], p[1], d, w, [1, .72, .36], .34 * (1 - q * .85), true);
+    if (k < .62) splat(p[0], p[1], d, w * .55, [1, .97, .88], .55 * (1 - k), true);
+  }
+}
+
+/* ---------- tekstura tla: normale i boja računaju se jednom po ćeliji ---------- */
+const CELL = .065, GW = Math.ceil(44 / CELL) + 2, GH = Math.ceil(40 / CELL) + 2;
+const groundTex = new Float32Array(GW * GH * 4);        // nx, ny, nz, svjetlina (0 = još nije izračunato)
+function groundAt(x, z) {
+  const i = clamp((x + 22) / CELL | 0, 0, GW - 1), j = clamp((z + 26) / CELL | 0, 0, GH - 1), k = (j * GW + i) * 4;
+  if (!groundTex[k + 3]) {
+    const px = (i + .5) * CELL - 22, pz = (j + .5) * CELL - 26, e = .09;
+    const bump = (a, b) => height(a, b) + noise(a * 3.1, b * 3.1) * .055 + noise(a * 9, b * 9) * .018;
+    const h0 = bump(px, pz), nx = h0 - bump(px + e, pz), nz = h0 - bump(px, pz + e), il = 1 / Math.sqrt(nx * nx + e * e + nz * nz);
+    groundTex[k] = nx * il; groundTex[k + 1] = e * il; groundTex[k + 2] = nz * il;
+    groundTex[k + 3] = .70 + noise(px * 1.1, pz * 1.1) * .36 + hash(Math.floor(px * 7), Math.floor(pz * 7)) * .18;
+  }
+  return k;
+}
+
+/* ---------- sjenčanje ---------- */
+const stars = (() => { const r = rng(17); return Array.from({ length: 90 }, () => ({ a: (r() - .5) * 2.6, e: r() * .55 - .12, b: .1 + r() * r() * .75, p: r() * 6.3 })); })();
+
+function render(s, clock) {
+  setCamera([Math.sin(s.orbit) * s.dist, s.camY + s.shake, Math.cos(s.orbit) * s.dist], [0, s.look + s.shake, 0]);
+
+  zbuf.fill(0); obj.fill(0);
+  const lander = landerMesh(s.squat), off = [s.swayX, s.alt, 0];
+  drawMesh(world, off, 1);
+  drawMesh(lander, off, 2);
+  shadow.set(shadowStatic);
+  drawShadow(shadow, lander, off, false);
+
+  // svjetlo motora
+  const LY = Math.max(.34, s.alt + .12), LX = s.swayX;
+  const near = clamp(1 - s.alt / 5.5);
+  const power = s.thrust * 2.9;
+  const spot = s.thrust * Math.pow(near, 1.5);
+  const spotR = 1.35 + s.alt * .38;
+
+  // nebo
+  for (let k = 0; k < N; k++) if (!obj[k]) {
+    const h = clamp((k / W) / H * 2.2) * .016;
+    hdr[k * 3] = .008 + h; hdr[k * 3 + 1] = .007 + h * .85; hdr[k * 3 + 2] = .010 + h * .8;
+  }
+  const yawCam = Math.atan2(cam.f[0], -cam.f[2]), pitchCam = Math.asin(cam.f[1]);
+  for (const st of stars) {
+    const x = Math.round(W / 2 + (st.a - yawCam) * FOC), y = Math.round(H / 2 - (st.e - pitchCam) * FOC);
+    if (x < 0 || y < 0 || x >= W || y >= H || obj[y * W + x]) continue;
+    const b = st.b * (.8 + .2 * Math.sin(clock * 2 + st.p)), i = (y * W + x) * 3;
+    hdr[i] = hdr[i + 1] = b * .95; hdr[i + 2] = b;
+  }
+
+  for (let k = 0; k < N; k++) {
+    if (!obj[k]) continue;
+    const t = tbuf[k], m = t.mat, x = wx[k], y = wy[k], z = wz[k], i = k * 3;
+    let nx = t.n[0], ny = t.n[1], nz = t.n[2];
+    let cr = m.c[0], cg = m.c[1], cb = m.c[2];
+    const lx = x - s.swayX, ly = y - s.alt + s.squat;           // lokalne koordinate broda
+
+    if (m.foil) {                               // zgužvana zlatna folija
+      const a = Math.floor(lx * 6 + ly * 1.7), b = Math.floor(ly * 7 - lx * .7), c = Math.floor(z * 6 + ly * 2);
+      const h = hash(a, b, c);
+      nx += (h - .5) * .55; ny += (hash(b, c, a) - .5) * .55; nz += (hash(c, a, b) - .5) * .55;
+      const il = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz); nx *= il; ny *= il; nz *= il;
+      const v = .74 + h * .46; cr *= v; cg *= v; cb *= v;
+    } else if (m.ground) {
+      const q = groundAt(x, z), v = groundTex[q + 3];
+      nx = groundTex[q]; ny = groundTex[q + 1]; nz = groundTex[q + 2];
+      cr *= v; cg *= v; cb *= v;
+    } else if (m.rock) {
+      const v = .72 + hash(Math.floor(x * 7), Math.floor(y * 7), Math.floor(z * 7)) * .5;
+      cr *= v; cg *= v; cb *= v;
+    } else if (m === MATS.white) {              // spojevi ploča na trupu
+      if (Math.abs(((ly * 2.7) % 1) - .5) < .045 || hash(Math.floor(lx * 6), Math.floor(ly * 6), Math.floor(z * 6)) > .9) { cr *= .78; cg *= .78; cb *= .8; }
+    }
+
+    let vx = cam.pos[0] - x, vy = cam.pos[1] - y, vz = cam.pos[2] - z;
+    const vl = 1 / Math.sqrt(vx * vx + vy * vy + vz * vz); vx *= vl; vy *= vl; vz *= vl;
+
+    // Sunce + slabo popunjavanje
+    const nd = nx * SUN[0] + ny * SUN[1] + nz * SUN[2];
+    const sh = nd > 0 ? lit(x + t.n[0] * .03, y + t.n[1] * .03, z + t.n[2] * .03) : 0;
+    const sun = Math.max(0, nd) * sh * (m.ground || m.rock ? .62 : 1.02);
+    const fill = Math.max(0, -nx * .75 + nz * .5 + ny * .15) * .19 + .088 + ny * .03;
+    let r = cr * (sun + fill), gg = cg * (sun * .98 + fill), b = cb * (sun * .95 + fill * 1.12);
+    if (m.self) { r += cr * m.self; gg += cg * m.self; b += cb * m.self; }
+    if (m.spec && sh) {
+      const hx = SUN[0] + vx, hy = SUN[1] + vy, hz = SUN[2] + vz;
+      const hl = 1 / Math.sqrt(hx * hx + hy * hy + hz * hz);
+      const q = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) * hl), m.gloss) * m.spec * sh;
+      r += q * (m.foil ? 1.15 : 1); gg += q * (m.foil ? .92 : 1); b += q * (m.foil ? .48 : 1);
+    }
+    // odsjaj užarenog tla na donjim plohama
+    if (!m.ground) { const bounce = (Math.max(0, -ny) * .5 + .1) * spot; r += cr * bounce * .75; gg += cg * bounce * .52; b += cb * bounce * .33; }
+    // točkasto svjetlo motora
+    if (power > .01) {
+      const dx = LX - x, dy = LY - y, dz = -z, d2 = dx * dx + dy * dy + dz * dz, il = 1 / Math.sqrt(d2 + 1e-4);
+      const wrap = Math.max(0, (nx * dx + ny * dy + nz * dz) * il * .85 + .15);
+      const f = power * wrap / (1 + d2 * .62);
+      r += cr * f * 1.15; gg += cg * f * .76; b += cb * f * .44;
+    }
+    if (m.ground) {
+      const d2 = (x - LX) * (x - LX) + z * z;
+      if (spot > .01) {                         // užarena mrlja ispod mlaza
+        const f = Math.exp(-d2 / (spotR * spotR)) * spot * (.92 + .16 * noise(x * 4 - clock * 9, z * 4));
+        r += f * .74; gg += f * .50; b += f * .29;
+        const wide = Math.exp(-d2 / (spotR * spotR * 7)) * spot * .17;
+        r += wide; gg += wide * .66; b += wide * .40;
+      }
+      const ao = 1 - .5 * clamp(1 - s.alt / 1.8) * Math.exp(-d2 / 2.6) * (1 - clamp(s.thrust));   // kontaktna sjena
+      r *= ao; gg *= ao; b *= ao;
+    }
+    if (m.glow) { const on = Math.sin(clock * 5.2) > .35 ? 1 : .25; r = m.glow * on; gg = m.glow * on * .93; b = m.glow * on * .85; }
+    if (m.ground || m.rock) {                   // daljina tone u mrak
+      const fog = smooth(8.5, 24, Math.sqrt(x * x + z * z) + (z < 0 ? -z * .25 : 0));
+      r = lerp(r, .024, fog); gg = lerp(gg, .020, fog); b = lerp(b, .022, fog);
+    }
+    hdr[i] = r; hdr[i + 1] = gg; hdr[i + 2] = b;
+  }
+
+  // pikselski obris broda
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const k = y * W + x;
+    if (obj[k] === 2) continue;
+    if (obj[k - 1] === 2 || obj[k + 1] === 2 || obj[k - W] === 2 || obj[k + W] === 2) { hdr[k * 3] *= .2; hdr[k * 3 + 1] *= .18; hdr[k * 3 + 2] *= .23; }
+  }
+
+  drawFlame(s);
+
+  // prašina
+  for (const p of parts) {
+    const q = project([p.x, p.y + (p.spark ? 0 : height(p.x, p.z)), p.z]);
+    if (!q) continue;
+    const k = p.life / p.max;
+    if (p.spark) { splat(q[0], q[1], q[2], .72, [1, .75, .35], (1 - k) * 1.2, true); continue; }
+    const heat = s.thrust * Math.exp(-(p.x * p.x + p.z * p.z) / 7);
+    splat(q[0], q[1], q[2] - .25, p.r * FOC / q[2], [.38 + heat * .66, .345 + heat * .42, .31 + heat * .22], p.a * (1 - k) * smooth(0, .12, k), false);
+  }
+  // topla izmaglica oko mjesta slijetanja
+  if (spot > .02) {
+    const q = project([LX, .3, 0]);
+    if (q) {
+      splat(q[0], q[1] + 5, q[2] - 2.5, 60, [1, .66, .38], .11 * spot, true);
+      splat(q[0], q[1] + 5, q[2] - 2.5, 26, [1, .86, .64], .06 * spot, true);
+    }
+  }
+  // reflektor i signalna svjetla
+  const beam = (px, py, pz, col, size, a) => { const q = project([px + s.swayX, py + s.alt - s.squat, pz]); if (q) splat(q[0], q[1], q[2] - .35, size, col, a, true); };
+  beam(.55, 3.12, .55, [1, .98, .95], 6, .14 + .02 * Math.sin(clock * 3));
+  beam(.55, 3.12, .55, [1, 1, 1], 1.2, .9);
+  if (Math.sin(clock * 5.2) > .35) beam(.04, 3.55, -.2, [1, .9, .82], 3.2, .7);
+  if ((clock % 1.4) < .16) beam(-1.46, 2.3, .1, [1, .18, .1], 3, 1.2);
+  if (((clock + .7) % 1.4) < .16) beam(1.12, 2.5, -.46, [.2, 1, .45], 3, 1.2);
+
+  post();
+}
+
+/* ---------- bloom, tonska krivulja, dithering ---------- */
+const BW = W >> 1, BH = H >> 1;
+const bA = new Float32Array(BW * BH * 3), bB = new Float32Array(BW * BH * 3);
+// kutijasto zamućenje duž jedne osi
+function blur(src, dst, len, step, lines, stride, rad) {
+  for (let line = 0; line < lines; line++) for (let c = 0; c < 3; c++) {
+    const base = line * stride + c;
+    let sum = 0;
+    for (let i = -rad; i <= rad; i++) sum += src[base + clamp(i, 0, len - 1) * step];
+    for (let i = 0; i < len; i++) {
+      dst[base + i * step] = sum / (2 * rad + 1);
+      sum += src[base + Math.min(len - 1, i + rad + 1) * step] - src[base + Math.max(0, i - rad) * step];
+    }
+  }
+}
+const image = g.createImageData(W, H);
+// ograničena paleta + uređeni dithering = pravi pixel-art izgled
+const PALETTE = ['#050408','#100e14','#1d1a20','#2d292d','#423c3c','#5a524d','#756a60','#948677',
+  '#38333a','#695f59','#4a4c5e','#74778a','#2f5f8f','#6fc3e0','#a3a6b4','#d0d2da','#ffffff',
+  '#38200c','#66400e','#9c6812','#d0981e','#f3c53a','#ffe88c',
+  '#573527','#8a5636','#c2824a','#eab172','#ffd9a8','#fff2d6',
+  '#ff8a2a','#cf421f','#ff3b28','#46f58a']
+  .map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+const LUT = new Uint8Array(32768);
+for (let i = 0; i < 32768; i++) {
+  const r = (i >> 10) * 255 / 31, gr = ((i >> 5) & 31) * 255 / 31, b = (i & 31) * 255 / 31;
+  let best = 1e12;
+  PALETTE.forEach((c, n) => {
+    const d = 3 * (c[0] - r) ** 2 + 4 * (c[1] - gr) ** 2 + 2 * (c[2] - b) ** 2;
+    if (d < best) { best = d; LUT[i] = n; }
+  });
+}
+const rgb = [0, 0, 0];
+function post() {
+  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) for (let c = 0; c < 3; c++) {
+    const k = ((y * 2) * W + x * 2) * 3 + c;
+    const v = (hdr[k] + hdr[k + 3] + hdr[k + W * 3] + hdr[k + W * 3 + 3]) / 4;
+    bA[(y * BW + x) * 3 + c] = Math.max(0, v - .72);
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    blur(bA, bB, BW, 3, BH, BW * 3, 2);
+    blur(bB, bA, BH, BW * 3, BW, 3, 2);
+  }
+  const d = image.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = y * W + x, b = ((y >> 1) * BW + (x >> 1)) * 3;
+    const dx = (x / W - .5) * 1.5, dy = (y / H - .5) * 1.25, vig = 1 - clamp(dx * dx + dy * dy - .18) * .55;
+    const dither = BAYER[((y & 3) << 2) | (x & 3)];
+    for (let c = 0; c < 3; c++) {
+      let v = (hdr[k * 3 + c] + bA[b + c] * .85) * vig;
+      if (v > .7) v = .7 + .3 * (1 - Math.exp(-(v - .7) / .45));      // mekano zasićenje
+      v = Math.pow(Math.max(0, v), .92);
+      rgb[c] = Math.round(clamp(v + dither * (.016 + .05 * Math.min(1, v * 2.2))) * 31);
+    }
+    const col = PALETTE[LUT[(rgb[0] << 10) | (rgb[1] << 5) | rgb[2]]];
+    d[k * 4] = col[0]; d[k * 4 + 1] = col[1]; d[k * 4 + 2] = col[2];
+    d[k * 4 + 3] = 255;
+  }
+  g.putImageData(image, 0, 0);
+}
+
+/* ---------- glavna petlja ---------- */
+let t = 0, clock = 0, last = null, dustAcc = 0, touched = false, frozen = false;
+
+function replay() { t = 0; clock = 0; touched = false; parts = []; frozen = false; dustAcc = 0; }
+
+function step(dt) {
+  t += dt; clock += dt;
+  const s = state(t);
+  const low = clamp(1 - s.alt / 3.2);
+  if (s.air && low > 0) {
+    dustAcc += dt * low * low * 150;
+    while (dustAcc >= 1) { dustAcc--; spawnDust(.45 + low * .6, .4); }
+    if (R() < low * dt * 45) spawnSpark();
+  }
+  if (!s.air && !touched) { touched = true; for (let i = 0; i < 150; i++) spawnDust(1.1, 1.3); }
+  updateParts(dt);
+}
+
+function show() {
+  render(state(t), clock);
+  const since = t - T_TOUCH;
+  const label = since > .8 ? 'Sletio. ✔' : since >= 0 ? 'Dodir!' : t < 2.6 ? 'Prilazim…' : t < 4.8 ? 'Spuštanje…' : 'Završni prilaz…';
+  if (statusEl.textContent !== label) statusEl.textContent = label;
+}
+
+function frame(now) {
+  let dt = last === null ? 0 : Math.min(.25, (now - last) / 1000);
+  last = now;
+  if (!frozen) {
+    for (; dt > .034; dt -= .033) step(.033);    // na sporijem računalu animacija i dalje teče u stvarnom vremenu
+    step(dt); show();
+  }
+  requestAnimationFrame(frame);
+}
+
+// cjelobrojno skaliranje u fizičkim pikselima = oštri pikseli
+function fit() {
+  const dpr = window.devicePixelRatio || 1;
+  const k = Math.max(1, Math.floor(Math.min((innerWidth - 16) * dpr / W, (innerHeight - 72) * dpr / H)));
+  cv.style.width = W * k / dpr + 'px';
+  cv.style.height = H * k / dpr + 'px';
+}
+addEventListener('resize', fit); fit();
+
+document.getElementById('replay').addEventListener('click', replay);
+cv.addEventListener('click', replay);
+addEventListener('keydown', e => {
+  if (e.key === 'r' || e.key === 'R' || (e.key === ' ' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); replay(); }
+});
+
+// ?t=4.5 zamrzne prizor u zadanom trenutku (za pregled pojedine faze)
+function seek(to) { replay(); for (let i = 0, n = Math.round(to * 60); i < n; i++) step(1 / 60); frozen = true; show(); }
+
+const q = new URLSearchParams(location.search).get('t');
+if (q !== null) seek(Number(q) || 0); else show();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

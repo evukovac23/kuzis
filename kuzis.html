@@ -66,10 +66,17 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 .note { margin-top:18px; font:400 11px/1.6 var(--mono); opacity:.7; }
 
 /* zalijepljena slika: leži ispod platna, pa je profesor može označavati */
-.pasted { left:50%; top:clamp(380px,40vh,480px); translate:-50% 0; z-index:1; margin:0; max-width:min(400px,42%); padding:8px 8px 6px; background:#fff; border:2px solid var(--ink); box-shadow:5px 5px 0 var(--ink); rotate:.8deg; animation:rise .4s ease both; }
+.pasted { right:4%; top:150px; z-index:1; margin:0; max-width:min(400px,42%); padding:8px 8px 6px; background:#fff; border:2px solid var(--ink); box-shadow:5px 5px 0 var(--ink); animation:rise .4s ease both; }
 .pasted img { display:block; max-width:100%; max-height:46vh; margin-inline:auto; user-select:none; -webkit-user-drag:none; }
 .pasted figcaption { margin-top:6px; color:var(--violet); }
-.pasted .rm { position:absolute; right:-12px; top:-12px; z-index:3; width:26px; height:26px; padding:0; line-height:1; background:var(--black); color:var(--cream); border:0; border-radius:50%; }
+/* kontrole slike leže iznad platna (z-index 3), pa se slika može pomaknuti i povećati prije označavanja */
+.imgctl { z-index:3; pointer-events:none; }
+.imgctl > * { position:absolute; pointer-events:auto; display:grid; place-items:center; padding:0; line-height:1; background:var(--black); color:var(--cream); border:0; touch-action:none; }
+.imgctl .rm { right:-12px; top:-12px; width:26px; height:26px; border-radius:50%; }
+.imgctl .rs { right:-10px; bottom:-10px; width:20px; height:20px; border-radius:4px; cursor:nwse-resize; }
+.imgctl .rs::after { content:""; width:8px; height:8px; border-right:2px solid var(--cream); border-bottom:2px solid var(--cream); }
+.imgctl.quiet .rs { opacity:0; } /* kad slika nije odabrana, znački nema, ali se i dalje može povećati iz donjeg desnog kuta */
+.pasted.sel { outline:2px dashed var(--pink); outline-offset:5px; }
 .dropping #board, #board.dropping { outline:3px dashed var(--pink); outline-offset:-8px; }
 @media (max-width:1100px) { .pasted { top:440px; max-width:60%; } }
 @media (max-width:760px) { .pasted { top:430px; max-width:80%; } }
@@ -223,10 +230,13 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
   <figure class="abs pasted" id="pasted" hidden>
     <img id="pastedImg" alt="Slika koju je profesor zalijepio" draggable="false">
     <figcaption class="mono">Označi na slici što je važno</figcaption>
-    <button class="rm" id="rmImg" aria-label="Ukloni sliku" title="Ukloni sliku">×</button>
   </figure>
 
   <canvas id="draw" aria-label="Ploča za crtanje"></canvas>
+
+  <div class="abs imgctl" id="imgCtl" hidden>
+    <button class="rm" id="rmImg" aria-label="Ukloni sliku" title="Ukloni sliku">×</button>    <button class="rs" id="imgSize" aria-label="Promijeni veličinu slike" title="Povuci za promjenu veličine"></button>
+  </div>
 
   <div class="abs tools" role="toolbar" aria-label="Alati">
     <button data-tool="pen" aria-pressed="true" aria-label="Olovka" title="Olovka"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z M14 6l4 4"/></svg></button>
@@ -366,11 +376,22 @@ new ResizeObserver(() => {
   canvas.width = r.width * dpr; canvas.height = r.height * dpr; ctx.scale(dpr, dpr); paint();
 }).observe(canvas);
 const point = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-canvas.onpointerdown = (e) => { canvas.setPointerCapture(e.pointerId); current = { tool, points: [point(e)] }; strokes.push(current); paint(); };
+canvas.onpointerdown = (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  if (imageGrab(e)) return; // odabrana slika: povlačenje pomiče sliku, ne crta
+  current = { tool, points: [point(e)] }; strokes.push(current); paint();
+};
 canvas.onpointermove = (e) => {
+  if (imageDrag(e)) return;
+  canvas.style.cursor = imgSel && overImage(e) ? "move" : "";
   if (current) { current.points.push(point(e)); paint(); }
 };
-canvas.onpointerup = canvas.onpointercancel = () => { const s = current; current = null; if (s) markedOnImage(s); };
+canvas.onpointerup = canvas.onpointercancel = () => {
+  if (imageRelease()) return;
+  const s = current; current = null; if (!s) return;
+  if (imageTap(s)) return;
+  markedOnImage(s);
+};
 document.querySelectorAll("[data-tool]").forEach((b) => b.onclick = () => {
   tool = b.dataset.tool; document.querySelectorAll("[data-tool]").forEach((o) => o.setAttribute("aria-pressed", o === b));
 });
@@ -411,16 +432,105 @@ addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#sources").hi
 
 /* ───────── slika koju profesor zalijepi i označi ───────── */
 const pasted = $("#pasted"), pastedImg = $("#pastedImg");
-let imgUrl = null, imgReacted = false, reactTimer = 0, marks = 0;
-function clearImage() { clearTimeout(reactTimer); pasted.hidden = true; if (imgUrl) URL.revokeObjectURL(imgUrl); imgUrl = null; }
+let imgUrl = null, imgReacted = false, reactTimer = 0, marks = 0, imgToken = 0;
+const imgCtl = $("#imgCtl");
+function clearImage() {
+  clearTimeout(reactTimer); pasted.hidden = true; imgCtl.hidden = true; imgCtl.classList.remove("quiet");
+  imgFree = false; imgSel = false; grab = null; dropTiny = false; pasted.classList.remove("sel");
+  pasted.removeAttribute("style"); pastedImg.removeAttribute("style");
+  if (imgUrl) URL.revokeObjectURL(imgUrl); imgUrl = null;
+}
+// kontrole prate okvir slike
+function syncCtl() {
+  if (pasted.hidden) return void (imgCtl.hidden = true);
+  imgCtl.hidden = false;
+  ensureFree(); // smještaj odmah prelazi na piksele, pa kontrole točno prate sliku
+  Object.assign(imgCtl.style, { left: pasted.offsetLeft + "px", top: pasted.offsetTop + "px", width: pasted.offsetWidth + "px", height: pasted.offsetHeight + "px" });
+}
+// slika ostaje na zadanom mjestu dok je korisnik ne pomakne; tek tada prelazimo iz CSS smještaja na piksele
+let imgFree = false;
+function ensureFree() {
+  if (imgFree) return; imgFree = true;
+  const x = pasted.offsetLeft, y = pasted.offsetTop, w = pasted.offsetWidth;
+  Object.assign(pasted.style, { maxWidth: "none", right: "auto", left: x + "px", top: y + "px", width: w + "px" });
+  Object.assign(pastedImg.style, { width: "100%", maxHeight: "none", height: "auto" });
+}
+// odabrana slika: iscrtkani okvir, povlačenje je pomiče; neodabrana: po njoj se crta, a kratak dodir je odabire
+let imgSel = false, grab = null, dropTiny = false;
+const imgCap = pasted.querySelector("figcaption");
+function setSel(v) {
+  imgSel = v; imgCtl.classList.toggle("quiet", !v); pasted.classList.toggle("sel", v);
+  imgCap.textContent = v ? "Povuci sliku na mjesto, pa klikni izvan nje" : "Označi na slici što je važno";
+  syncCtl();
+}
+function overImage(e) { if (pasted.hidden) return false; const r = pasted.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }
+function imageGrab(e) {
+  if (!imgSel) return false;
+  if (!overImage(e)) { setSel(false); dropTiny = true; return false; } // klik izvan slike: odabir se gasi, može se crtati
+  ensureFree(); grab = { x: e.clientX, y: e.clientY, l: pasted.offsetLeft, t: pasted.offsetTop }; return true;
+}
+function imageDrag(e) {
+  if (!grab) return false;
+  setImgBox(clamp(grab.l + e.clientX - grab.x, 0, board.clientWidth - pasted.offsetWidth), clamp(grab.t + e.clientY - grab.y, 0, board.clientHeight - 80), null);
+  return true;
+}
+function imageRelease() { if (!grab) return false; grab = null; return true; }
+function imageTap(s) { // kratak dodir: bez točkice; na slici je odabire
+  const tiny = s.points.every(([x, y]) => Math.hypot(x - s.points[0][0], y - s.points[0][1]) < 6);
+  const drop = dropTiny; dropTiny = false;
+  if (!tiny) return false;
+  const c = canvas.getBoundingClientRect(), [x, y] = s.points[0], hit = overImage({ clientX: x + c.left, clientY: y + c.top });
+  if (!drop && !(hit && !imgSel)) return false;
+  strokes.splice(strokes.indexOf(s), 1); paint();
+  if (hit && !drop) setSel(true);
+  return true;
+}
+// okvir slike i same slike u koordinatama ploče; crteži na slici prate svaku promjenu veličine ili mjesta
+const innerBox = () => ({ x: pasted.offsetLeft + pastedImg.offsetLeft, y: pasted.offsetTop + pastedImg.offsetTop, w: pastedImg.offsetWidth, h: pastedImg.offsetHeight });
+function setImgBox(l, t, w) {
+  ensureFree();
+  const a = innerBox();
+  if (l != null) pasted.style.left = l + "px";
+  if (t != null) pasted.style.top = t + "px";
+  if (w != null) pasted.style.width = w + "px";
+  const b = innerBox();
+  if (a.w && a.h && (a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h))
+    for (const s of strokes) if (s.img) for (const p of s.points) { p[0] = b.x + (p[0] - a.x) * b.w / a.w; p[1] = b.y + (p[1] - a.y) * b.h / a.h; }
+  syncCtl(); paint();
+}
+// već napisani tekst se nikad ne miče (sliku možeš staviti i preko njega); samo se novi redak, koji bi se pisao ispod slike, spusti ispod nje
+function dodgeImage(p, line) {
+  if (pasted.hidden) return;
+  p.textContent = line;
+  const rr = document.createRange(); rr.selectNodeContents(p);
+  const t = [...rr.getClientRects()].filter((r) => r.width), i = pasted.getBoundingClientRect(), m = 12;
+  p.textContent = "";
+  if (!t.length) return;
+  const l = Math.min(...t.map((r) => r.left)), r = Math.max(...t.map((r) => r.right)), top = Math.min(...t.map((r) => r.top)), bot = Math.max(...t.map((r) => r.bottom));
+  if (l < i.right + m && r > i.left - m && top < i.bottom + m && bot > i.top - m) p.style.marginTop = (i.bottom + m - top) + "px";
+}
+function dragImage(handle, onMove) {
+  let s = null;
+  handle.onpointerdown = (e) => { e.preventDefault(); handle.setPointerCapture(e.pointerId); s = { x: e.clientX, y: e.clientY, l: pasted.offsetLeft, t: pasted.offsetTop, w: pasted.offsetWidth }; };
+  handle.onpointermove = (e) => { if (s) { onMove(e.clientX - s.x, e.clientY - s.y, s); syncCtl(); } };
+  handle.onpointerup = handle.onpointercancel = () => { s = null; };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+dragImage($("#imgSize"), (dx, dy, s) => {
+  const old = pasted.offsetWidth;
+  setImgBox(null, null, clamp(s.w + Math.max(dx, dy * 1.4), 140, board.clientWidth - pasted.offsetLeft - 8));
+  if (pasted.offsetTop + pasted.offsetHeight > board.clientHeight - 4) setImgBox(null, null, old); // ne izlazi iz ploče
+});
+addEventListener("resize", syncCtl);
 async function addImage(file) {
   if (!file || !file.type.startsWith("image/")) return;
-  clearImage(); imgReacted = false; marks = 0;
+  clearImage(); imgReacted = false; marks = 0; const mine = ++imgToken;
   imgUrl = URL.createObjectURL(file); pastedImg.src = imgUrl;
   try { await pastedImg.decode(); } catch { return clearImage(); }
-  pasted.hidden = false; pasted.style.animation = "none"; pasted.offsetWidth; pasted.style.animation = "";
+  pasted.hidden = false; setSel(true); pasted.style.animation = "none"; pasted.offsetWidth; pasted.style.animation = "";
   log("Ti", "(zalijepio/la sliku)");
   await think("gledam sliku", 1800);
+  if (mine !== imgToken || pasted.hidden) return;
   say("Hvala na slici, profesore! Vidim je. Što na njoj trebam primijetiti? Označi mi to olovkom ili flomasterom.");
 }
 // scenarij: profesor "dodaje" sliku (graf entropije novčića), bez datoteke i bez dodatnog AI komentara
@@ -441,9 +551,9 @@ function demoGraph() {
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 async function showDemoImage() {
-  clearImage(); imgReacted = true; marks = 0;
+  clearImage(); imgReacted = true; marks = 0; const mine = ++imgToken;
   pastedImg.src = demoGraph(); await pastedImg.decode().catch(() => {});
-  pasted.hidden = false; pasted.style.animation = "none"; pasted.offsetWidth; pasted.style.animation = "";
+  pasted.hidden = false; setSel(true); pasted.style.animation = "none"; pasted.offsetWidth; pasted.style.animation = "";
   log("Ti", "(dodao/la sliku: graf entropije novčića)");
   await wait(900);
 }
@@ -451,10 +561,11 @@ async function showDemoImage() {
 async function annotate(what, ...rings) {
   const ir = pastedImg.getBoundingClientRect(), cr = canvas.getBoundingClientRect();
   if (pasted.hidden || !ir.width) return;
+  setSel(false);
   log("Ti", `(označio/la na slici: ${what})`);
   for (const [fx, fy, rx, ry] of rings) {
     const cx = ir.left - cr.left + fx * ir.width, cy = ir.top - cr.top + fy * ir.height, R = [rx * ir.width, ry * ir.width];
-    const stroke = { tool: "pen", color: "#E3261F", width: 3.5, points: [] }; strokes.push(stroke);
+    const stroke = { tool: "pen", color: "#E3261F", width: 3.5, points: [], img: true }; strokes.push(stroke);
     const n = 56, start = -2.2 + Math.random() * .4;
     for (let i = 0; i <= n; i++) {
       const a = start + i / n * Math.PI * 2 * 1.12, k = 1 + (Math.random() - .5) * .08;
@@ -465,10 +576,12 @@ async function annotate(what, ...rings) {
   }
 }
 function markedOnImage(s) { // potez koji dodiruje sliku = profesor je nešto označio
-  if (pasted.hidden || s.tool === "eraser") return;
+  if (pasted.hidden) return;
   const r = pasted.getBoundingClientRect(), c = canvas.getBoundingClientRect();
   if (!s.points.some(([x, y]) => x + c.left >= r.left && x + c.left <= r.right && y + c.top >= r.top && y + c.top <= r.bottom)) return;
-  marks++; clearTimeout(reactTimer);
+  s.img = true; // potez na slici prati sliku kad se ona pomakne ili poveća
+  if (s.tool === "eraser") return;
+  marks++; clearTimeout(reactTimer); // nakon prvog označavanja znački više nema
   if (imgReacted) return;
   reactTimer = setTimeout(async () => { // pričekaj da profesor završi s označavanjem
     imgReacted = true;
@@ -614,6 +727,7 @@ async function typeCard(id, lines) { // rukopis na bilješci, slovo po slovo
   const card = $("#" + id); card.hidden = false;
   for (const line of lines) {
     const p = el("p", "writing"); card.querySelector(".lines").append(p);
+    dodgeImage(p, line);
     if (reduced) p.textContent = line;
     else for (const ch of line) { p.textContent += ch; await wait(42); }
     p.classList.remove("writing");

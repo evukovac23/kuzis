@@ -119,15 +119,21 @@ button:focus-visible, input:focus-visible { outline:2px dashed var(--pink); outl
 
 /* alati */
 .bottombar { left:0; right:0; bottom:16px; margin-inline:auto; width:fit-content; z-index:5; display:flex; align-items:center; gap:14px; }
-.bottombar > .abs { position:static; }
-.tools, .voice { display:flex; align-items:center; gap:8px; padding:7px 10px; background:var(--black); color:#fff; border-radius:99px; box-shadow:0 .5rem 1.4rem rgba(20,8,40,.28); }
-.tools button, .voice button { --c:#FF9A5C; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--c); transition:background .2s,box-shadow .2s,scale .2s; }
-.tools button:nth-of-type(1) { --c:#FF9A5C; } .tools button:nth-of-type(2) { --c:#FF4FB8; } .tools button:nth-of-type(3) { --c:#8B5CFF; }
-.tools button:nth-of-type(4) { --c:#46C6FF; } .tools button:nth-of-type(5) { --c:#FF9A5C; } .tools button:nth-of-type(6) { --c:#FF4FB8; } .tools button:nth-of-type(7) { --c:#8B5CFF; }
-.voice button:nth-of-type(1) { --c:#8B5CFF; } .voice button:nth-of-type(2) { --c:#46C6FF; }
-.tools button:hover, .voice button:hover { scale:1.12; filter:drop-shadow(0 0 5px var(--c)); }
+.bottombar > .tools { position:static; }
+.bottombar > .voice { left:100%; top:50%; translate:0 -50%; margin-left:14px; }
+.tools { display:flex; align-items:center; gap:8px; padding:7px 10px; background:var(--black); color:#fff; border-radius:99px; }
+.tools button { --c:#FF9A5C; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--c); transition:background .2s,scale .2s,filter .2s; }
+.tools button:nth-of-type(1) { --c:#FFE066; } .tools button:nth-of-type(2) { --c:#FFB627; } .tools button:nth-of-type(3) { --c:#FF8A3D; }
+.tools button:nth-of-type(4) { --c:#FF6B6B; } .tools button:nth-of-type(5) { --c:#FF4FB8; }
+.tools button:nth-of-type(6) { --c:#8B5CFF; } .tools button:nth-of-type(7) { --c:#2DD4BF; }
+.tools button:hover { scale:1.12; filter:drop-shadow(0 0 5px var(--c)); }
 .tools button[aria-pressed="true"] { background:color-mix(in srgb,var(--c) 22%,transparent); }
-.tools button:disabled, .voice button:disabled { opacity:.4; cursor:default; scale:1; filter:none; }
+.tools button:disabled { opacity:.4; cursor:default; scale:1; filter:none; }
+.voice { display:flex; align-items:center; gap:8px; padding:7px 10px; background:var(--black); color:#fff; border-radius:99px; }
+.voice button { --c:#FF9A5C; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--c); transition:background .2s,box-shadow .2s,scale .2s; }
+.voice button { --c:#F4F4F2; }
+.voice button:hover { scale:1.12; filter:drop-shadow(0 0 5px var(--c)); }
+.voice button:disabled { opacity:.4; cursor:default; scale:1; filter:none; }
 .tools svg, .voice svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .listening .voice .mic { background:color-mix(in srgb,var(--pink) 45%,transparent); animation:blink .9s infinite; }
 
